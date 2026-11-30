@@ -187,6 +187,23 @@ def run_enrichment(num, runtype="all"):
 runtype = "all"
 #run_enrichment(3, runtype)
 
-run_enrichment(0, runtype)
-run_enrichment(2, runtype)
-run_enrichment(3, runtype)
+from alpaca.data.historical import StockHistoricalDataClient
+from alpaca.data.requests import StockBarsRequest
+from alpaca.data.timeframe import TimeFrame, TimeFrameUnit
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+ny = ZoneInfo("America/New_York")
+client = StockHistoricalDataClient("PK5FRKKKJACZKSNRT4L4YLEZZ2", "EZ3b13FvSr3cBK4NZ67MYLkJ4VTJjV6QpMY8KqL637gr")
+bars = client.get_stock_bars(StockBarsRequest(
+    symbol_or_symbols="SPCX",
+    timeframe=TimeFrame(15, TimeFrameUnit.Minute),
+    start=datetime(2026, 6, 12, 11, 45, tzinfo=ny),
+    end=datetime(2026, 6, 12, 16, 0, tzinfo=ny),
+    feed="sip",
+)).df
+bars.to_csv("spcx_2026-06-12_15m.csv")
+
+#run_enrichment(0, runtype)
+#run_enrichment(2, runtype)
+#run_enrichment(3, runtype)

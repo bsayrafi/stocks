@@ -53,7 +53,7 @@ my_filters = {
           'Market Cap.': '+Small (over $300mln)',
           'Float Short': 'Under 20%',
           #'Sector': 'Technology',
-          'Analyst Recom.': 'Hold or better',
+          'Analyst Recom.': 'Buy or better',
           'Average Volume': 'Over 1M',
           #'P/E': 'Under 50',
           #'Forward P/E': 'Under 60',
