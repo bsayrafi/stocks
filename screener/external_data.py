@@ -539,7 +539,7 @@ def get_company_info(symbol, ticker=None):
     if ticker is None:
         ticker = yf.Ticker(symbol)
 
-    result = {"Name": None, "Sector": None, "Industry": None, "MarketCap": None}
+    result = {"Name": None, "Sector": None, "Industry": None, "MarketCap": None, "Beta": None}
     try:
         info = ticker.info
         temp = info.get("shortName") or info.get("longName")
@@ -550,6 +550,11 @@ def get_company_info(symbol, ticker=None):
         market_cap = info.get("marketCap")
         if market_cap:
             result["MarketCap"] = float(market_cap)
+
+        # Yahoo's beta: 5-year monthly returns vs the S&P 500 (1.0 = moves with the market)
+        beta = info.get("beta")
+        if isinstance(beta, (int, float)):
+            result["Beta"] = round(float(beta), 2)
     except Exception:
         pass
 

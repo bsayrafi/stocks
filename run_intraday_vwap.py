@@ -49,12 +49,13 @@ constants.CONFIG["EARNINGS_FRESH_WINDOW_DAYS"] = 2
 
 lowTickers, midTickers, highTickers = [], [], []     # filled by tickersV2.fetch_tickers() in run()
 my_filters = {
-          'Country': 'USA',
-          'Market Cap.': '+Small (over $300mln)',
+          'Index': 'S&P 500',      # other options: 'NASDAQ 100', 'DJIA', 'RUSSELL 2000', 'Any'
+          #'Country': 'USA',
+          #'Market Cap.': '+Small (over $300mln)',
           'Float Short': 'Under 20%',
           #'Sector': 'Technology',
-          'Analyst Recom.': 'Buy or better',
-          'Average Volume': 'Over 1M',
+          #'Analyst Recom.': 'Buy or better',
+          #'Average Volume': 'Over 1M',
           #'P/E': 'Under 50',
           #'Forward P/E': 'Under 60',
           #'InstitutionalTransactions': 'Positive (>0%)',

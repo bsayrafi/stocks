@@ -260,6 +260,7 @@ def evaluate_tickers(sp500_tickers, data, verbose_errors=True, finbert_pipeline=
                     company_block["Sector"] = company_info["Sector"]
                     company_block["Industry"] = company_info["Industry"]
                     company_block["MarketCap"] = company_info["MarketCap"]
+                    company_block["Beta"] = company_info.get("Beta")
 
             # --- Analyst ratings / price targets ---
             with profile_step("analyst data", symbol, enabled=CONFIG["ENABLE_ANALYST_DATA"] == 1):
