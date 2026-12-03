@@ -39,14 +39,13 @@ debug_enrichment_tickers = [
     ]
 
 my_filters = {
-          'Country': 'USA',
-          'Market Cap.': '+Small (over $300mln)',
+          'Index': 'S&P 500',      # other options: 'NASDAQ 100', 'DJIA', 'RUSSELL 2000', 'Any'
           'Float Short': 'Under 20%',
-          'Analyst Recom.': 'Hold or better',
-          'Average Volume': 'Over 750K',
+          'Analyst Recom.': 'Buy or better',
           #'P/E': 'Under 50',
-          #'Forward P/E': 'Under 50',
-          'InstitutionalTransactions': 'Positive (>0%)',
+          'Forward P/E': 'Under 30',
+          'Beta': 'Under 2',
+
     }
 
 
