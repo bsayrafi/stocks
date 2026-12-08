@@ -55,7 +55,7 @@ my_filters = {
           #'Market Cap.': '+Small (over $300mln)',
           'Float Short': 'Under 20%',
           #'Sector': 'Technology',
-          'Analyst Recom.': 'Buy or better',
+          #'Analyst Recom.': 'Buy or better',
           #'Average Volume': 'Over 1M',
           #'P/E': 'Under 60',
           'Forward P/E': 'Under 30',
@@ -114,14 +114,14 @@ FILTER_RULES = [
     # --- sectors ---
     #("Sector",         "not in", ["Utilities", "Real_Estate"]),
     #("Sector",         "in", ["Technology", "Healthcare"]),
-    ("RecMean", "<=", 2.0),     # analyst consensus Buy or better (1 = Strong Buy, 5 = Strong Sell)
-    ("Ext%", ">=", 1),             # gapping up at least 1%
+    #("RecMean", "<=", 2.0),     # analyst consensus Buy or better (1 = Strong Buy, 5 = Strong Sell)
+    #("Ext%", ">=", 1),             # gapping up at least 1%
     ("NearEarnings",    "==", 0),             # skip names close to earnings
-    ("QualityScore",    ">=", 70),
+    ("QualityScore",    ">=", 60),
     ("G1",             "==", 1),             # most recent day was green
-    ("PEG", "between", (0, 4)),
-    ("ForwardPE", "between", (0, 30)),
-    ("TrailingPE", "between", (0, 60)),
+    #("PEG", "between", (0, 4)),
+    #("ForwardPE", "between", (0, 30)),
+    #("TrailingPE", "between", (0, 60)),
 
 ]
 
