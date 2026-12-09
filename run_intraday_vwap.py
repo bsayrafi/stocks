@@ -16,7 +16,6 @@ from common import constants
 from common import indicators
 from common import tickers
 from common import excel_writer
-from common import result_filters
 import finvizfinance.screener.overview 
 from screener import enrich_html
 from common import event_catalysts
@@ -56,13 +55,12 @@ my_filters = {
           'Float Short': 'Under 20%',
           #'Sector': 'Technology',
           #'Analyst Recom.': 'Buy or better',
-          'Average Volume': 'Over 1M',
+          #'Average Volume': 'Over 1M',
           #'P/E': 'Under 60',
           #'Forward P/E': 'Under 30',
           'Beta': 'Under 2',
           #'InstitutionalTransactions': 'Positive (>0%)',
           #'Price': 'Under $2',
-          
     }
 
 
@@ -265,7 +263,11 @@ def runCoreScreener(num=2, filteredTickers=None, force_redownload=True) :
           excel_writer.export_df_with_row_colors(
             df=results_df2,
             file_path=csv_filename,
-            **EXPORT_STYLE,
+            target_col="G1 ",
+            sheet_name="Sheet1",
+            color_map=status_colors,
+            header_bg="1F4E78",    # Dark Blue Header (Change to e.g. "2F5597", "333333", etc.)
+            header_text="FFFFFF",   # White text
         )
     else:
         print("Error!")
@@ -275,39 +277,6 @@ def runCoreScreener(num=2, filteredTickers=None, force_redownload=True) :
     print(f"Run took {elapsed:.1f}s for {len(filteredTickers)} ticker(s) "
                         f"({elapsed/max(len(filteredTickers),1):.2f}s/ticker)")
     print_profile_summary(elapsed, len(filteredTickers), max_workers=MAX_WORKERS)
-
-    return results_df2 if not results_df2.empty else None
-
-
-def writeFilteredFile(bucket_results):
-    """Combine all buckets, apply FILTER_RULES, write data/market_data_<day>_filtered.xlsx."""
-    frames = []
-    for num, df in bucket_results.items():
-        if df is None or df.empty:
-            continue
-        df = df.copy()
-        df.insert(1, "Size", SIZE_LABELS.get(num, str(num)))
-        frames.append(df)
-    if not frames:
-        print("[filters] No results from any bucket - filtered file not written.")
-        return
-
-    combined = pd.concat(frames, ignore_index=True)
-    filtered_df, report = result_filters.apply_filters(
-        combined, FILTER_RULES,
-        sort_by=EXCEL_FILTER["SORT_BY"],
-        sort_desc=EXCEL_FILTER["SORT_DESC"],
-        max_rows=EXCEL_FILTER["MAX_ROWS"],
-        label="all buckets",
-    )
-    print("\n".join(report))
-    print("[filters] per size: " + ", ".join(
-        f"{label}={int((filtered_df['Size'] == label).sum())}" for label in SIZE_LABELS.values()))
-
-    data_dir = os.path.dirname(constants.CONFIG["PKL_PATH"])
-    file_path = os.path.join(data_dir, "market_data_" + constants.get_dayprefix() + "_filtered.xlsx")
-    excel_writer.export_df_with_row_colors(df=filtered_df, file_path=file_path, **EXPORT_STYLE)
-    print(f"[filters] {len(filtered_df)} rows -> {file_path}")
 
 
    
@@ -324,13 +293,9 @@ lowTickers, midTickers, highTickers = getTickers(0)
 setEnable(1)
 force_redownload=True
 #runCoreScreener(num=3, force_redownload=False)
-bucket_results = {
-    0: runCoreScreener(0, lowTickers,force_redownload),
-    1: runCoreScreener(1, midTickers,force_redownload),
-    2: runCoreScreener(2, highTickers,force_redownload),
-}
-if EXCEL_FILTER["ENABLED"]:
-    writeFilteredFile(bucket_results)
+runCoreScreener(0, lowTickers,force_redownload)
+runCoreScreener(1, midTickers,force_redownload)
+runCoreScreener(2, highTickers,force_redownload)
 setEnable(0)
 
 
