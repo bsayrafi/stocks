@@ -56,12 +56,13 @@ my_filters = {
           'Float Short': 'Under 20%',
           #'Sector': 'Technology',
           #'Analyst Recom.': 'Buy or better',
-          #'Average Volume': 'Over 1M',
+          'Average Volume': 'Over 1M',
           #'P/E': 'Under 60',
-          'Forward P/E': 'Under 30',
+          #'Forward P/E': 'Under 30',
           'Beta': 'Under 2',
           #'InstitutionalTransactions': 'Positive (>0%)',
           #'Price': 'Under $2',
+          
     }
 
 

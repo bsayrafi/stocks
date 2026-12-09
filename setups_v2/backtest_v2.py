@@ -90,7 +90,68 @@ BT = {
     "BASE_EXIT": None,         # exit model that decides which signals become trades (None = "fixed" if present, else the first)
     "DETAIL_EXIT": "fixed",    # exit model whose by-setup / by-grade / by-month tables are printed
     "OUT_DIR": "results/backtest_out",
+    "RS_FILTER": None,         # None, or one of RS_FILTERS: only BUY signals that pass this relative-strength gate become trades
+    "RS_TURN_JUMP": 30,        # rs_turn: 1-month RS rank up by at least this many points ...
+    "RS_TURN_LOOKBACK": 15,    # ... versus this many trading days earlier
+    "RS_RECENT_DAYS": 15,      # rs_turn / rs_streak count if they happened within this many trading days
 }
+
+
+# ---------------------------------------------------------------- relative strength (cross-sectional)
+
+RS_FILTERS = ("rs_turn", "rs_streak", "rs_leader")
+
+
+def compute_rs_flags(hourly_by_ticker: dict, bt: dict) -> dict:
+    """Relative-strength flags per ticker and day, ranked across the backtest universe. Ranking needs every ticker
+    at once, so this runs before the per-ticker scan. Market = equal-weight average of the universe's daily returns.
+    Every value on day j uses closes up to day j only (no look-ahead).
+      rs21_rank  1-month return, percentile rank in the universe (0-100)
+      rs63_rank  3-month return, percentile rank in the universe (0-100)
+      rs_turn    rs21_rank rose >= RS_TURN_JUMP points versus RS_TURN_LOOKBACK days earlier, on some day within the
+                 last RS_RECENT_DAYS days
+      rs_streak  within the last RS_RECENT_DAYS days the stock closed up AND beat the market 3 days in a row, and the
+                 RS-turn jump held on that 3rd day (what TKO showed on Nov 4, 2026)
+    Filters (RS_FILTER): rs_turn, rs_streak, rs_leader (= rs63_rank >= 50).
+    Returns {ticker: {date: {flag: value}}} with naive calendar dates as keys."""
+    closes = {}
+    for t, h in hourly_by_ticker.items():
+        h = h[~h.index.duplicated()].sort_index().dropna(subset=["Close"])
+        if h.empty:
+            continue
+        d = E.resample_ohlc(h, "1D")["Close"].dropna()
+        idx = d.index.tz_localize(None) if d.index.tz is not None else d.index
+        closes[t] = pd.Series(d.to_numpy(dtype=float), index=idx.normalize())
+    if not closes:
+        return {}
+    px = pd.DataFrame(closes).sort_index().ffill()
+    r = px.pct_change(fill_method=None)
+    mr = r.clip(-0.5, 0.5).mean(axis=1)
+    beat = (r.gt(0) & r.sub(mr, axis=0).gt(0)).astype(int)
+    beat3 = beat.rolling(3).sum().eq(3) & beat.shift(3).fillna(0).eq(0)          # exactly the 3rd day of a streak
+    rs21 = (px / px.shift(21) - 1).rank(axis=1, pct=True) * 100
+    rs63 = (px / px.shift(63) - 1).rank(axis=1, pct=True) * 100
+    jump = (rs21 - rs21.shift(bt["RS_TURN_LOOKBACK"])).ge(bt["RS_TURN_JUMP"])
+    win = int(bt["RS_RECENT_DAYS"])
+    rs_turn = jump.astype(int).rolling(win, min_periods=1).max().astype(bool)
+    rs_streak = (beat3 & jump).astype(int).rolling(win, min_periods=1).max().astype(bool)
+    out = {}
+    for t in px.columns:
+        f = pd.DataFrame({"rs21_rank": rs21[t].round(1), "rs63_rank": rs63[t].round(1),
+                          "rs_turn": rs_turn[t], "rs_streak": rs_streak[t]})
+        out[t] = f.to_dict("index")
+    return out
+
+
+def rs_pass(flags, rs_filter) -> bool:
+    """Does a day's RS flags pass the RS_FILTER gate? No filter -> always True; no flags for that day -> False."""
+    if not rs_filter:
+        return True
+    if not flags:
+        return False
+    if rs_filter == "rs_leader":
+        return bool(flags["rs63_rank"] >= 50)
+    return bool(flags[rs_filter])
 
 
 # ---------------------------------------------------------------- per-ticker preparation
@@ -346,6 +407,8 @@ def _scan_ticker(args):
     exits = list(bt["EXITS"])
     base_exit = bt.get("BASE_EXIT") or ("fixed" if "fixed" in exits else exits[0])
     grades, setups = bt.get("GRADES"), bt.get("SETUPS")
+    rs_by_date = (bt.get("RS_FLAGS") or {}).get(ticker) or {}
+    rs_filter = bt.get("RS_FILTER")
     busy_until = {m: -1 for m in modes}                         # one open position per ticker per entry model (baseline exit)
     busy_k = {(m, v, k): -1 for m in modes for v in vnames for k in levels}   # ... and per variant / level in the sweep
 
@@ -396,6 +459,10 @@ def _scan_ticker(args):
         # the grade filter only makes sense for BUY (WATCH-type days are always graded C)
         rec["selected"] = bool(trig_type and (grades is None or not is_buy or sig["grade"] in grades)
                                and (setups is None or sig["setup"] in setups))
+        rs = rs_by_date.get(pd.Timestamp(date.date()))
+        rs_rec = {k: (rs[k] if rs else np.nan) for k in ("rs21_rank", "rs63_rank", "rs_turn", "rs_streak")}
+        rec.update(rs_rec)
+        rec["selected"] = bool(rec["selected"] and rs_pass(rs, rs_filter))
         rec["trigger"] = "BUY" if is_buy else ("PRE_TURN" if is_pre else None)
         cand0 = sig.get("conf_candidate")
         rec["cand_confirms"] = cand0["n_confirms"] if cand0 else np.nan
@@ -408,7 +475,7 @@ def _scan_ticker(args):
                     "grade": sig["grade"], "rr": sig["rr"]}
             for m in modes:
                 if j > busy_until[m]:
-                    open_trades(j, plan, m, busy_until, m, {})
+                    open_trades(j, plan, m, busy_until, m, dict(rs_rec))
         for v in vnames:                                        # confirmation sweep: same BUY logic, minimum count k
             cand = sigs[v].get("conf_candidate")
             for k in levels:
@@ -752,7 +819,8 @@ def _save_cache(obj: dict, path: str) -> None:
 def backtest(tickers, entry="both", max_hold=None, slippage=None, start=None, end=None, workers=None,
              verify_n=0, cache=None, refresh=False, exits="all", trail_activate_r=None, trail_atr_mult=None,
              trail_max_hold=None, detail_exit=None, grades=None, setups=None, base_exit=None,
-             control_k=None, control_window=None, trade_on=None, split_date=None, tag=None, conf_levels=None, variants=None):
+             control_k=None, control_window=None, trade_on=None, split_date=None, tag=None, conf_levels=None, variants=None,
+             rs_filter=None):
     """Run the whole backtest from Python. `tickers` is a plain list, e.g. ["AAPL", "MSFT"].
     Returns {"days": DataFrame, "trades": DataFrame, "summary": str}, or None for a verify run.
     workers=None (default) runs in ONE process, which is safe from any script. workers=N>1 uses N worker
@@ -801,6 +869,11 @@ def backtest(tickers, entry="both", max_hold=None, slippage=None, start=None, en
         if str(trade_on).upper() not in ("BUY", "PRE_TURN"):
             raise ValueError("trade_on must be 'BUY' or 'PRE_TURN'")
         bt["TRADE_ON"] = str(trade_on).upper()
+    if rs_filter:
+        if rs_filter not in RS_FILTERS:
+            raise ValueError(f"unknown rs_filter {rs_filter!r}; choose from {list(RS_FILTERS)}")
+        bt["RS_FILTER"] = rs_filter
+        bt["OUT_DIR"] = bt["OUT_DIR"] + "_" + rs_filter
     if conf_levels:
         bt["CONF_LEVELS"] = tuple(sorted({int(k) for k in conf_levels}))
     if variants:
@@ -843,7 +916,8 @@ def backtest(tickers, entry="both", max_hold=None, slippage=None, start=None, en
 
     start_ts = pd.Timestamp(start, tz="America/New_York") if start else None
     end_ts = pd.Timestamp(end, tz="America/New_York") if end else None
-    jobs = [(t, df, CFG, bt, modes, start_ts, end_ts) for t, df in hourly.items()]
+    rs_flags = compute_rs_flags(hourly, bt)          # cross-sectional RS ranks (always recorded; gate only if rs_filter)
+    jobs = [(t, df, CFG, {**bt, "RS_FLAGS": {t: rs_flags.get(t)}}, modes, start_ts, end_ts) for t, df in hourly.items()]
     t0 = time.time()
     days, trades = [], []
 
@@ -882,6 +956,10 @@ def backtest(tickers, entry="both", max_hold=None, slippage=None, start=None, en
         print("no signal days were produced (not enough history?)")
         return {"days": days, "trades": trades, "summary": ""}
     summary = build_summary(days, trades, bt, modes)
+    if bt.get("RS_FILTER"):
+        summary = (f"RS FILTER: {bt['RS_FILTER']} (turn = 1-month RS rank +{bt['RS_TURN_JUMP']} pts vs "
+                   f"{bt['RS_TURN_LOOKBACK']}d earlier, within the last {bt['RS_RECENT_DAYS']}d; ranked across the "
+                   f"{len(rs_flags)} backtest tickers)\n" + summary)
     if len(sweep):
         summary += "\n" + sweep_tables(sweep, bt, modes, str(pd.Timestamp(split_date).date()) if split_date else None)
     print("\n" + summary)
@@ -959,6 +1037,8 @@ def main(argv=None):
     ap.add_argument("--grades", nargs="*", default=None, help="only trade these grades, e.g. A")
     ap.add_argument("--setups", nargs="*", default=None, help="only trade these setups: PULLBACK FRESH_BREAKOUT SUPPORT_BOUNCE MA_BOUNCE MA_RECLAIM")
     ap.add_argument("--base-exit", default=None, help="exit model that decides which signals become trades (default fixed)")
+    ap.add_argument("--rs-filter", default=None, choices=list(RS_FILTERS),
+                    help="only trade BUYs passing a relative-strength gate: rs_turn, rs_streak (TKO-style), rs_leader (3-mo rank >= 50)")
     ap.add_argument("--detail-exit", default=None, help="exit model for the by-setup / grade / month tables (default fixed)")
     a = ap.parse_args(argv)
     tickers = load_tickers(a) or list(TICKERS)          # no CLI source -> the TICKERS list at the top of this file
@@ -971,7 +1051,8 @@ def main(argv=None):
              trail_atr_mult=a.trail_atr, trail_max_hold=a.trail_max_hold, detail_exit=a.detail_exit,
              grades=a.grades, setups=a.setups, base_exit=a.base_exit,
              control_k=a.control_k, control_window=a.control_window, trade_on=a.trade_on,
-             split_date=a.split_date, tag=a.tag, conf_levels=a.conf_levels, variants=a.variants)
+             split_date=a.split_date, tag=a.tag, conf_levels=a.conf_levels, variants=a.variants,
+             rs_filter=a.rs_filter)
 
 
 if __name__ == "__main__":

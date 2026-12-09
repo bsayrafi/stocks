@@ -48,6 +48,8 @@ my_filters = {
           #'Forward P/E': 'Under 50',
           # 'Forward P/E': 'Under 30',
             'Beta': 'Under 2',
+            'Average Volume': 'Over 1M',      # 3-month average daily volume
+
     }
 
 
