@@ -21,3 +21,13 @@ models/
 
 # this migration's preview
 reorganize_preview.diff
+
+# overnight_3ll: price caches, trade lists, reports, live pick log
+overnight_3ll/*.pkl
+overnight_3ll/*.csv
+overnight_3ll/*.txt
+
+# overnight_hhr: price / minute-bar caches, trade lists, reports
+overnight_hhr/*.pkl
+overnight_hhr/*.csv
+overnight_hhr/*.txt
