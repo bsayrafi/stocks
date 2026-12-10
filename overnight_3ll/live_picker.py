@@ -26,13 +26,13 @@ Data
   Keys come from the repo's .env (APCA_API_KEY_ID, APCA_API_SECRET_KEY, FINNHUB_API_KEY, NTFY_TOPIC).
 
 Usage (from the repo root)
-  .venv/bin/python run_overnight_picks.py                            # tonight's picks (DEFAULT_CAPITAL, DEFAULT_TOP)
-  .venv/bin/python run_overnight_picks.py --capital 25000            # same, with an explicit capital
-  .venv/bin/python run_overnight_picks.py --capital 25000 --notify   # ... and push the report to your phone
-  .venv/bin/python run_overnight_picks.py --capital 25000 --top 5    # pick the top 5 instead (1-10), capital / 5 each
+  .venv/bin/python run_overnight_top_green_picks.py                            # tonight's picks (DEFAULT_CAPITAL, DEFAULT_TOP)
+  .venv/bin/python run_overnight_top_green_picks.py --capital 25000            # same, with an explicit capital
+  .venv/bin/python run_overnight_top_green_picks.py --capital 25000 --notify   # ... and push the report to your phone
+  .venv/bin/python run_overnight_top_green_picks.py --capital 25000 --top 5    # pick the top 5 instead (1-10), capital / 5 each
   (an HTML report with the enrich_html_v2 cards - charts, levels, news, catalysts, analysts - is written to
    reports/overnight_picks_<date>_<time>.html, plus a _lite.html phone version; --no-html skips it)
-  .venv/bin/python run_overnight_picks.py --review                   # paper-trading results so far
+  .venv/bin/python run_overnight_top_green_picks.py --review                   # paper-trading results so far
 
 Every run is logged to overnight_3ll/live_picks.csv. --review uses the last run of each day,
 and compares the logged buys with the official close -> next official open (the real trade),

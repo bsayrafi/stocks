@@ -22,7 +22,7 @@ WHERE THINGS LIVE (setups_v2/)
   data.py           1h bars, Alpaca extended hours / pre-market, news, fundamentals, analyst data, disk cache
   report_html.py    the desktop report;   report_mobile.py   the phone (lite) report
   enrich_html_v2.py (this file) run_screen, main(), refresh(), CSV, ntfy. It re-exports every name of the modules
-                    above, so enrich_html_v2.<name> keeps working for run_trend_entry.py and backtest_v2.py.
+                    above, so enrich_html_v2.<name> keeps working for run_v2_setups.py and backtest_v2.py.
 """
 
 import yfinance as yf
@@ -1115,7 +1115,7 @@ def _report_server_token():
 
 
 def _run_bar(report_file: str) -> str:
-    """Buttons that ask the local report_server.py to run `run_trend_entry.py refresh|full`. Hidden unless that server
+    """Buttons that ask the local report_server.py to run `run_v2_setups.py refresh|full`. Hidden unless that server
     answers on 127.0.0.1 - so they never show on the phone, on GitHub, or when the server is not running.
     Not written at all when the report is built on GitHub Actions or REPORT_SERVER is off."""
     if not CONFIGH.get("REPORT_SERVER", True) or os.environ.get("GITHUB_ACTIONS"):

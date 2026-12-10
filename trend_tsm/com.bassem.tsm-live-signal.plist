@@ -6,7 +6,7 @@
     <string>com.bassem.tsm-live-signal</string>
     <key>ProgramArguments</key>
     <array>
-        <string>/Users/bsayrafi/Documents/pworkspace/stocks/run_tsm_live_signal.sh</string>
+        <string>/Users/bsayrafi/Documents/pworkspace/stocks/shellscripts/run_tsm_live_signal.sh</string>
     </array>
     <key>StartCalendarInterval</key>
     <dict>

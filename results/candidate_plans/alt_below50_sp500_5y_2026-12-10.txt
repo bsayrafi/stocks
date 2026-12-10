@@ -1,0 +1,49 @@
+alt-below-50 backtest (sp500, 5y), run 2026-12-10 08:23
+
+universe tested: 546 stocks, 2021-12-10 .. 2026-12-09; entry at the close; cost 10 bps round trip
+
+--- next 5 trading days: excess return vs equal-weight market (%) ---
+signal                                       n   mean    net  median  beat%  per-day
+all stock-days (baseline)               641891   0.01   0.01   -0.05   49.3     0.01
+below 50d avg, any day (reference)      292937  -0.00  -0.00   -0.05   49.4    -0.03
+alt 4 + above 50d avg                    42426   0.02  -0.08   -0.04   49.5    -0.01
+alt 4 + below 50d avg  <-- the idea      37339  -0.08  -0.18   -0.06   49.2    -0.09
+  ... net up over the 4 days             15973  -0.19  -0.29   -0.16   48.0    -0.15
+  ... > 5% below 50d avg                 16977  -0.08  -0.18   -0.03   49.7    -0.19
+  ... >= 10% off 21d high                11486  -0.05  -0.15   -0.01   49.8    -0.11
+  ... but above 200d avg                 10929  -0.07  -0.17   -0.07   49.0    -0.06
+
+--- next 10 trading days: excess return vs equal-weight market (%) ---
+signal                                       n   mean    net  median  beat%  per-day
+all stock-days (baseline)               639186   0.01   0.01   -0.12   48.9     0.01
+below 50d avg, any day (reference)      291927  -0.02  -0.02   -0.13   48.9    -0.07
+alt 4 + above 50d avg                    42327   0.05  -0.05   -0.08   49.2    -0.05
+alt 4 + below 50d avg  <-- the idea      37233   0.02  -0.08   -0.07   49.4    -0.07
+  ... net up over the 4 days             15907   0.00  -0.10   -0.09   49.2    -0.11
+  ... > 5% below 50d avg                 16919   0.19   0.09    0.13   51.0    -0.23
+  ... >= 10% off 21d high                11429   0.36   0.26    0.24   51.7    -0.16
+  ... but above 200d avg                 10898   0.06  -0.04   -0.13   48.7    -0.09
+
+--- next 20 trading days: excess return vs equal-weight market (%) ---
+signal                                       n   mean    net  median  beat%  per-day
+all stock-days (baseline)               633776   0.02   0.02   -0.27   48.3     0.02
+below 50d avg, any day (reference)      289748   0.01   0.01   -0.30   48.1    -0.09
+alt 4 + above 50d avg                    41974   0.04  -0.06   -0.24   48.6    -0.14
+alt 4 + below 50d avg  <-- the idea      37069   0.20   0.10   -0.27   48.6     0.02
+  ... net up over the 4 days             15847   0.27   0.17   -0.16   49.1    -0.07
+  ... > 5% below 50d avg                 16829   0.69   0.59    0.14   50.5     0.13
+  ... >= 10% off 21d high                11324   0.83   0.73    0.04   50.1    -0.02
+  ... but above 200d avg                 10853   0.04  -0.06   -0.41   47.6     0.00
+
+--- by year, next 20 days: mean excess % (signals) ---
+signal                                          2022          2023          2024          2025          2026
+all stock-days (baseline)               -0.05 (114495)   0.03 (132736)   0.01 (134873)   0.01 (134738)   0.10 (116934)
+below 50d avg, any day (reference)       0.17 (61714)   0.12 (60635)  -0.34 (49693)  -0.15 (63339)   0.22 (54367)
+alt 4 + above 50d avg                   -0.40 ( 6302)  -0.30 ( 8782)   0.36 (10113)   0.10 ( 8533)   0.31 ( 8244)
+alt 4 + below 50d avg  <-- the idea     -0.05 ( 7429)   0.12 ( 7532)  -0.18 ( 5709)   0.43 ( 9341)   0.55 ( 7058)
+  ... net up over the 4 days            -0.29 ( 3153)  -0.21 ( 3224)  -0.35 ( 2165)   0.79 ( 4418)   1.08 ( 2887)
+  ... > 5% below 50d avg                 0.25 ( 4214)   0.68 ( 2900)  -0.21 ( 1938)   1.33 ( 4478)   0.93 ( 3299)
+  ... >= 10% off 21d high                0.10 ( 3015)   1.09 ( 1694)  -0.31 ( 1205)   1.83 ( 3063)   0.83 ( 2347)
+  ... but above 200d avg                 0.66 (  435)  -0.08 ( 2496)   0.01 ( 2737)   0.13 ( 2712)  -0.00 ( 2473)
+
+Read it as: does 'the idea' beat the reference (any stock below its 50-day) in most years, after costs? If only in one year, it was that year's market, not a plan.

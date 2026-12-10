@@ -2,17 +2,17 @@
 """
 report_server.py - a tiny LOCAL web server that lets the buttons in the _up report run the screener.
 
-    python setups_v2/report_server.py            # start it by hand (Ctrl+C to stop), or let install_report_server.sh
+    python setups_v2/report_server.py            # start it by hand (Ctrl+C to stop), or let shellscripts/install_report_server.sh
                                        # register it with macOS (launchd) so it starts at login
 
 It listens on 127.0.0.1 only (nothing outside this Mac can reach it) and can do exactly two things:
-    run_trend_entry refresh-setups <list>   ("Refresh setups": only the setup tickers of the list the page shows)
-    run_trend_entry refresh <list>   ("Refresh all": every ticker of the list the page shows, e.g. Large)
-    run_trend_entry full             ("Full scan": all lists)
+    run_v2_setups refresh-setups <list>   ("Refresh setups": only the setup tickers of the list the page shows)
+    run_v2_setups refresh <list>   ("Refresh all": every ticker of the list the page shows, e.g. Large)
+    run_v2_setups full             ("Full scan": all lists)
 using the same Python that runs this server (your venv), in this folder. One run at a time.
 Runs go to a background WORKER (screener_worker.py) that keeps Python and the screener loaded, so a refresh does not
 pay the 2-3 s start-up each time. The worker is restarted automatically when any .py file (or .env) in this folder
-changed, so code edits are picked up. If the worker breaks, the run falls back to a fresh `python run_trend_entry.py`.
+changed, so code edits are picked up. If the worker breaks, the run falls back to a fresh `python run_v2_setups.py`.
 A secret token (file .report_server_token next to this script, created on first use) must be in every run link,
 so another web page you happen to visit cannot start a run.
 
@@ -41,7 +41,7 @@ from urllib.parse import parse_qs, quote, urlparse
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # project root (this file lives in setups_v2/)
 PORT = int(os.environ.get("REPORT_SERVER_PORT", "8765"))
 REPORTS = os.path.join(HERE, "reports")
-SCRIPT = "run_trend_entry.py"
+SCRIPT = "run_v2_setups.py"
 WORKER_SCRIPT = os.path.join("setups_v2", "screener_worker.py")
 MODES = ("refresh-setups", "refresh", "full")
 TOKEN_FILE = os.path.join(HERE, ".report_server_token")
@@ -182,7 +182,7 @@ def _worker():
 
 
 def _run_oneoff(mode: str, lst):
-    """Fallback: a fresh `python run_trend_entry.py <mode> [list]` (the slower, pre-worker way). LOCK held."""
+    """Fallback: a fresh `python run_v2_setups.py <mode> [list]` (the slower, pre-worker way). LOCK held."""
     cmd = [sys.executable, "-u", SCRIPT, mode] + ([lst] if lst else [])
     LOG.append(f"$ {' '.join(cmd)}   (in {HERE})")
     proc = subprocess.Popen(cmd, cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,

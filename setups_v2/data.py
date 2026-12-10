@@ -32,7 +32,7 @@ get_earnings_and_ratings = _profiled("earnings date + upgrades (yf)")(get_earnin
 
 # ---------------------------------------------------------------- daily disk cache
 # Data that changes at most once a day (yfinance .info, analyst data, earnings date + rating actions, S&P 500 list,
-# finished extended-hours windows) is cached on disk by cache_store.py - the SAME cache tickersV2.py uses for the
+# finished extended-hours windows) is cached on disk by cache_store.py - the SAME cache tickers_v2.py uses for the
 # Finviz screener. Where it lives: see cache_store.py (CACHE_DIR / FINVIZ_CACHE_DIR environment variable first, then
 # CONFIGH["CACHE_DIR"], then constants.CONFIG, then an "htmlv2cache" folder next to the scripts). Old days are deleted.
 

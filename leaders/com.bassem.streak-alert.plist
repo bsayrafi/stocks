@@ -7,7 +7,7 @@
     <string>com.bassem.streak-alert</string>
     <key>ProgramArguments</key>
     <array>
-        <string>/Users/bsayrafi/Documents/pworkspace/stocks/run_streak_alert.sh</string>
+        <string>/Users/bsayrafi/Documents/pworkspace/stocks/shellscripts/run_streak_alert.sh</string>
     </array>
     <key>StartCalendarInterval</key>
     <array>

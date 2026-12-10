@@ -2,7 +2,7 @@
 """
 screener_worker.py - a long-lived Python process that report_server.py keeps running in the background.
 
-It imports run_trend_entry.py (and with it pandas, yfinance, enrich_html_v2 ...) ONCE, then waits for requests,
+It imports run_v2_setups.py (and with it pandas, yfinance, enrich_html_v2 ...) ONCE, then waits for requests,
 so a "Refresh now" click does not pay the 2-3 s Python start-up again. You do not run this file yourself.
 
 Protocol (one line per message on stdin / stdout):
@@ -27,7 +27,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 t0 = time.time()
-import run_trend_entry as R          # noqa: E402  (heavy imports happen here, once)
+import run_v2_setups as R          # noqa: E402  (heavy imports happen here, once)
 
 print(f"@@READY {time.time() - t0:.1f}", flush=True)
 

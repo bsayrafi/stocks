@@ -1,5 +1,5 @@
 """
-cache_store.py - ONE disk cache for the screener scripts (tickersV2.py, enrich_html_v2.py, ...).
+cache_store.py - ONE disk cache for the screener scripts (tickers_v2.py, enrich_html_v2.py, ...).
 
 Where the cache lives, first match wins:
   1. environment variable CACHE_DIR, or the older FINVIZ_CACHE_DIR (e.g. set by a GitHub Actions workflow)

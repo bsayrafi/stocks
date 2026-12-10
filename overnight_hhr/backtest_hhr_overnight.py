@@ -19,7 +19,7 @@ Risk controls (on by default)
     (default: highest dollar volume = the most liquid fills at the close and open).
   - --max-per-sector N: at most N positions in one GICS sector on the same night.
   - 8% stop in after-hours / pre-market: --ah-stop 8 replays the plan's trades on Alpaca 1-minute
-    bars (same engine as overnight_3ll/ah_exit_test.py, own cache in this folder). The daily tables
+    bars (same engine as overnight_3ll/ah_exit.py, own cache in this folder). The daily tables
     always sell at the official open.
 
 Rows (every HHR row has the risk controls above)
@@ -43,12 +43,12 @@ Caveats the numbers do NOT fix
     how often that happens, so expect live results to be somewhat worse.
 
 Usage (repo root)
-  python run_hhr_overnight.py                              # 10 years, all risk controls, 2 bps cost
-  python run_hhr_overnight.py --red prev                   # red = close below the previous close
-  python run_hhr_overnight.py --rank drop                  # take the deepest red candles first
-  python run_hhr_overnight.py --max-per-sector 2
-  python run_hhr_overnight.py --plan held_ema20 --ah-stop 8    # replay the 8% AH / pre-market stop
-  python run_hhr_overnight.py --today                      # today's signals (run ~15:45 ET)
+  python oldplans/run_overnight_hhr_backtest.py                              # 10 years, all risk controls, 2 bps cost
+  python oldplans/run_overnight_hhr_backtest.py --red prev                   # red = close below the previous close
+  python oldplans/run_overnight_hhr_backtest.py --rank drop                  # take the deepest red candles first
+  python oldplans/run_overnight_hhr_backtest.py --max-per-sector 2
+  python oldplans/run_overnight_hhr_backtest.py --plan held_ema20 --ah-stop 8    # replay the 8% AH / pre-market stop
+  python oldplans/run_overnight_hhr_backtest.py --today                      # today's signals (run ~15:45 ET)
 """
 import argparse
 import math
@@ -211,7 +211,7 @@ def curve(picked, all_dates, slots):
 # After-hours / pre-market stop replay (Alpaca minute bars)
 # ----------------------------------------------------------------------------
 def ah_replay(picked, stop_pct, slots, cost_bps, slip_pct, no_download):
-    import ah_exit_test as ah                       # lives in overnight_3ll/
+    import ah_exit as ah                       # lives in overnight_3ll/
     ah.CACHE = os.path.join(HERE, "ah_bars_cache_hhr.pkl")   # own cache: never touches overnight_3ll's
     plan = picked[["date", "exit_date", "ticker"]].copy()
     print(f"\nAFTER-HOURS / PRE-MARKET STOP REPLAY - {len(plan)} trades on {plan['date'].nunique()} nights")

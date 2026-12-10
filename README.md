@@ -8,19 +8,34 @@ The scripts you start live right here in the project root:
 
 | Script | What it runs | Also started by |
 |---|---|---|
-| `run_core_screener.py` | v1 daily screener (Excel + HTML report) | workflow `run_core_screener` |
-| `run_intraday_vwap.py` | v1 screener + intraday VWAP levels | workflow `run_intraday` |
-| `run_buy_entry.py` | v1 screener + buy-zone / dip / trend confirmation | workflow `run_buy_signal` |
-| `run_trend_entry.py` | v2 setup screener (`enrich_html_v2`) | workflow `run_html_v2`, the local report server |
-| `run_backtest_html2.py` | walk-forward backtest of the v2 setups | by hand |
-| `run_backtest_flow.py` | backtest of the dip/trend accumulation scores | by hand |
-| `run_scan.py` | sector rotation + macro regime scan | workflow `check_sectors` |
-| `run_local.sh` | any script with the API keys from `.env` | by hand |
-| `run_tsm_live_signal.sh` | launchd wrapper | launchd on the Mac |
+| `run_v2_setups.py` | v2 setup screener (`enrich_html_v2`) | workflow `run_v2_setups`, the local report server |
+| `run_v2_backtest.py` | walk-forward backtest of the v2 setups | by hand |
+| `run_v1_intraday_vwap.py` | v1 screener + intraday VWAP levels | workflow `run_v1_intraday_vwap` |
+| `run_overnight_top_green_picks.py` | evening picks for the overnight top-green plan (~15:30-15:45 New York) | by hand |
+| `run_macro_scan.py` | sector rotation + macro regime scan | workflow `run_macro_scan` |
+| `shellscripts/run_local.sh` | any script with the API keys from `.env` | by hand |
+| `shellscripts/run_tsm_live_signal.sh` | launchd wrapper | launchd on the Mac |
 
-    python run_trend_entry.py refresh
-    ./run_local.sh run_buy_entry.py                # with keys from .env
-    ./run_local.sh fvg_live_signal.py             # any other script, found in its folder by name
+Candidate plans, being tested before they become plans, in `candidate_plans/` (run them from the project root):
+
+| Script | What it runs | Also started by |
+|---|---|---|
+| `candidate_plans/run_alt_below50_backtest.py` | multi-year backtest: 4 alternating green/red candles while below the 50-day average (S&P 500 point-in-time universe, by year) | by hand |
+
+Older plans, kept in `oldplans/` (run them from the project root):
+
+| Script | What it runs | Also started by |
+|---|---|---|
+| `oldplans/run_v1_screener.py` | v1 daily screener (Excel + HTML report) | workflow `run_v1_screener` |
+| `oldplans/run_v1_buy_entry.py` | v1 screener + buy-zone / dip / trend confirmation | workflow `run_v1_buy_entry` |
+| `oldplans/run_confirm_backtest.py` | backtest of the dip/trend accumulation scores | by hand |
+| `oldplans/run_overnight_3ll_backtest.py` | 3-lower-lows overnight backtest | by hand |
+| `oldplans/run_overnight_hhr_backtest.py` | "two higher highs, then a red candle" overnight backtest | by hand |
+| `oldplans/run_streak_alert.py` | daily 3-4 day streak alert (`leaders/`), no edge in the backtests | launchd `com.bassem.streak-alert` via `shellscripts/run_streak_alert.sh`, if still loaded |
+
+    python run_v2_setups.py refresh
+    ./shellscripts/run_local.sh run_v1_buy_entry.py                # with keys from .env
+    ./shellscripts/run_local.sh fvg_live_signal.py             # any other script, found in its folder by name
 
 Scripts inside the folders run from here too, either way:
 
@@ -34,11 +49,16 @@ Data folders stay at the root and are created on demand: `data/`, `cache/`, `mod
 
 | Folder | What it is |
 |---|---|
-| `common/` | Shared helpers: config (`constants`), indicators, caches, ticker lists, benchmarks, earnings/event catalysts, macro calendar, intraday VWAP levels, survivorship-free universe |
-| `screener/` | v1 daily multi-timeframe screener (`enrich_html`, `screener`, `buy_entry`) |
-| `setups_v2/` | v2 setup screener: `enrich_html_v2` (run / refresh / CSV / ntfy) on top of `engine` (the setup strategy), `indicators`, `data`, `report_html`, `report_mobile`, `config` (all settings); walk-forward backtest, portfolio simulator, local report server (`setups_v2/install_report_server.sh` on the Mac) |
+| `common/` | Shared helpers: config (`constants`), indicators, the shared cache (`cache_store`), ticker lists (`tickers`, `tickers_v2`), benchmarks, earnings/event catalysts, macro calendar, survivorship-free universe |
+| `screener_v1/` | v1 daily multi-timeframe screener (`enrich_html`, `core_screener`, `buy_entry`) and its v1-only helpers (`disk_cache`, `cached_ticker`, `boxindicators`, `intraday_strategy`) |
+| `setups_v2/` | v2 setup screener: `enrich_html_v2` (run / refresh / CSV / ntfy) on top of `engine` (the setup strategy), `indicators`, `data`, `report_html`, `report_mobile`, `config` (all settings); walk-forward backtest, portfolio simulator, local report server (`shellscripts/install_report_server.sh` on the Mac) |
 | `confirm/` | Accumulation confirmation on Alpaca 30-min bars (`dip_confirm`, `trend_confirm`) and its backtest |
 | `fvg/` | Hourly Fair Value Gap ML pipeline: dataset, model, live signal (workflow `run_fvg_signal`), fill analyses. `rule_backtest/` = older rule-based FVG backtester |
 | `trend_tsm/` | Hourly trend model and live signal (launchd `com.bassem.tsm-live-signal`, 07:00) |
 | `macro/` | Sector rotation and macro regime |
-| `tools/` | One-off checks (Alpaca SIP access) |
+| `overnight_3ll/` | Overnight plan: buy at the close after 3 lower lows, sell at the open; backtest, live picker, event calendar, after-hours exit replay (`ah_exit`) |
+| `overnight_hhr/` | Overnight backtest: two higher highs, then a red candle (uses `overnight_3ll/`) |
+| `leaders/` | 3-4 day streak alert (launchd `com.bassem.streak-alert`) |
+| `candidate_plans/` | Ideas under test, not yet plans (see above) |
+| `oldplans/` | Runners of older plans (see above) |
+| `tools/` | One-off checks (`check_sip_access`: Alpaca SIP access) |
