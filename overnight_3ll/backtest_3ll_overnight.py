@@ -83,6 +83,15 @@ def sp500_table(max_age_days=7):
     return t
 
 
+# S&P 500 companies with two share classes in the index -> one company. When both rank,
+# only the more-traded class counts (the other is removed BEFORE ranking, so the next stock moves up).
+SHARE_CLASSES = {"GOOG": "GOOGL", "FOX": "FOXA", "NWS": "NWSA"}
+
+
+def company(ticker):
+    return SHARE_CLASSES.get(ticker, ticker)
+
+
 def sp500_tickers():
     return sorted(sp500_table()["symbol"].tolist())
 
@@ -386,6 +395,10 @@ def build_nights(data, tickers, n_lows, sma_len, kind="lowerlows", top=1, rank_m
         col = RANK_COLS[kind]
         nights = nights.dropna(subset=[col]).reset_index(drop=True)
         elig = nights["beta"] <= rank_max_beta if rank_max_beta is not None else pd.Series(True, index=nights.index)
+        co = nights["ticker"].map(company)                          # one share class per company
+        order = nights[elig].sort_values(col, ascending=False)
+        dup = order.assign(co=co[order.index]).duplicated(["date", "co"])
+        elig &= ~dup.reindex(nights.index, fill_value=False)
         rank = nights[elig].groupby("date")[col].rank(ascending=False, method="first")
         r = rank.reindex(nights.index)
         nights["lower_lows"] = (r > skip) & (r <= skip + top)    # ranks skip+1..skip+top; ineligible: NaN -> False

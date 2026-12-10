@@ -6,11 +6,11 @@ Run it about 15:30-15:45 New York time (22:30-22:45 Palestine time in winter).
 Rules (same as the backtest in report_top3.txt; stop tested in report_ah_exit_top3.txt)
   0. Market: SPY above its 200-day SMA (using today's price). Otherwise no trades tonight.
   1. Leave out stocks whose 1-year beta vs SPY is above 3. Rank the rest of the S&P 500 by today's
-     dollar volume (shares traded so far x last price); take the top 3.
-  2. Drop - with NO replacement from rank 4, 5, ... - any of the 3 that is
+     dollar volume (shares traded so far x last price); take the top 3 (--top N: 1-10).
+  2. Drop - with NO replacement from the next ranks - any of the top 3 that is
        below its own 200-day SMA | reporting earnings today or on the next trading day |
        at or below today's open (red candle)
-  3. Buy what is left at the close: MOC order, before 15:50 New York. Each = capital / 3.
+  3. Buy what is left at the close: MOC order, before 15:50 New York. Each = capital / 3 (capital / N with --top N).
   4. Sell everything at the next open: MKT order, time-in-force OPG, before 9:28 New York.
   5. Safety stop: right after each buy fills, a sell STOP at the fill price x 0.92 (8% below),
      with "trigger outside regular trading hours" on, in the same OCA group as the OPG sell
@@ -26,8 +26,10 @@ Data
   Keys come from the repo's .env (APCA_API_KEY_ID, APCA_API_SECRET_KEY, FINNHUB_API_KEY, NTFY_TOPIC).
 
 Usage (from the repo root)
-  .venv/bin/python run_overnight_picks.py --capital 25000            # tonight's picks
+  .venv/bin/python run_overnight_picks.py                            # tonight's picks (DEFAULT_CAPITAL, DEFAULT_TOP)
+  .venv/bin/python run_overnight_picks.py --capital 25000            # same, with an explicit capital
   .venv/bin/python run_overnight_picks.py --capital 25000 --notify   # ... and push the report to your phone
+  .venv/bin/python run_overnight_picks.py --capital 25000 --top 5    # pick the top 5 instead (1-10), capital / 5 each
   (an HTML report with the enrich_html_v2 cards - charts, levels, news, catalysts, analysts - is written to
    reports/overnight_picks_<date>_<time>.html, plus a _lite.html phone version; --no-html skips it)
   .venv/bin/python run_overnight_picks.py --review                   # paper-trading results so far
@@ -51,7 +53,12 @@ import requests
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-from backtest_3ll_overnight import rolling_beta, sp500_tickers  # same definitions as the backtest
+from backtest_3ll_overnight import company, rolling_beta, sp500_tickers  # same definitions as the backtest
+
+# Defaults used when you leave out --capital / --top. --capital on the command line wins, then
+# OVERNIGHT_CAPITAL in .env, then DEFAULT_CAPITAL. Edit these two lines to change your defaults.
+DEFAULT_CAPITAL = 25000
+DEFAULT_TOP = 3
 
 NY = ZoneInfo("America/New_York")
 ALPACA_DATA = "https://data.alpaca.markets/v2"
@@ -261,6 +268,7 @@ def make_picks(hist, live, earnings, today, top=3, max_beta=None, sma_len=200, r
     uni["dollar_vol"] = uni["volume"] * uni["last"]
     uni["beta"] = all_betas(hist, live, spy_ret, today)
     uni = uni.sort_values("dollar_vol", ascending=False)
+    uni = uni[~uni.index.map(company).duplicated()]           # one share class per company (GOOGL/GOOG ...)
     excluded = pd.DataFrame()
     if rank_max_beta is not None:
         elig = uni["beta"] <= rank_max_beta                       # unknown beta -> not eligible
@@ -597,10 +605,12 @@ def review(cost_bps):
 # ----------------------------------------------------------------------------
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--capital", type=float, default=float(os.environ.get("OVERNIGHT_CAPITAL", 0) or 0),
-                    help="trading capital for share counts (or OVERNIGHT_CAPITAL in .env)")
-    ap.add_argument("--top", type=int, default=3)
-    ap.add_argument("--slots", type=int, default=3, help="position size = capital / slots")
+    ap.add_argument("--capital", type=float, default=None,
+                    help=f"trading capital for share counts (default: OVERNIGHT_CAPITAL in .env, else {DEFAULT_CAPITAL:,})")
+    ap.add_argument("--top", type=int, default=DEFAULT_TOP, choices=range(1, 11), metavar="N",
+                    help=f"how many of the top stocks by dollar volume to pick, 1-10 (default {DEFAULT_TOP})")
+    ap.add_argument("--slots", type=int, default=None,
+                    help="position size = capital / slots (default: same as --top)")
     ap.add_argument("--rank-max-beta", type=float, default=3.0,
                     help="leave out stocks with beta above this BEFORE ranking (default 3; the plan's rule)")
     ap.add_argument("--stop-pct", type=float, default=8.0,
@@ -616,8 +626,10 @@ def main():
     ap.add_argument("--cost-bps", type=float, default=2.0, help="round-trip cost used by --review")
     load_env()
     args = ap.parse_args()
-    if not args.capital:
-        args.capital = float(os.environ.get("OVERNIGHT_CAPITAL", 0) or 0)
+    if args.slots is None:
+        args.slots = args.top
+    if args.capital is None:
+        args.capital = float(os.environ.get("OVERNIGHT_CAPITAL", 0) or DEFAULT_CAPITAL)
 
     if args.review:
         return review(args.cost_bps)
