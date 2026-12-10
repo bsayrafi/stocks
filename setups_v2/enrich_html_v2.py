@@ -14,6 +14,9 @@ ticker into a trade SETUP instead of running one generic gate:
                        WATCH (setup present but blocked)  /  WAIT (no setup)
   6. EXIT              initial stop, no profit target; after +2R trail the stop under the daily EMA20 (raise only);
                        leave after 90 trading days. (Backtested over 2 years; see backtest_v2.py for the evidence.)
+  INFO ONLY            velocity / acceleration of the daily close (indicators.velocity_acceleration, VELACC_* in
+                       config): shown on the cards, in the summary table and the CSV (va_* columns). They do NOT change
+                       BUY / WATCH / WAIT and are not in the backtest.
 
 WHERE THINGS LIVE (setups_v2/)
   config.py         settings (CONFIGH, incl. the setup engine's defaults and the phone-alert block), API keys, profiling
@@ -79,6 +82,8 @@ from setups_v2.indicators import (  # noqa: F401
     linear_regression_channel,
     session_vwap,
     prev_session,
+    velocity_acceleration,
+    velacc_reading,
 )
 from setups_v2.data import (  # noqa: F401
     get_event_catalysts,
@@ -153,6 +158,7 @@ from setups_v2.report_html import (  # noqa: F401
     signal_badge_text,
     print_signal_block,
     render_signal_section,
+    velacc_html,
     _badge,
     _four_col_table,
     _hhmm_to_min,
@@ -240,6 +246,16 @@ def run_screen(ticker: str, cfg: dict, sp500_members: dict | None = None,
     current_price = results["1h"]["close"]
     # daily ATR: the unit for every stop / level distance in the setup engine
     daily_atr_val = float(average_true_range(tf_data["1D"], cfg["ATR_PERIOD"]).iloc[-1])
+
+    # velocity / acceleration of the daily close - display only, never passed to evaluate_setups
+    velacc = None
+    if cfg.get("VELACC_ENABLED", True):
+        try:
+            velacc = velocity_acceleration(tf_data["1D"], daily_atr_val, cfg.get("VELACC_FAST", 10),
+                                           cfg.get("VELACC_SLOW", 50), cfg.get("VELACC_ACC_DAYS", 3),
+                                           cfg.get("VELACC_VEL_FLAT", 0.05), cfg.get("VELACC_ACC_FLAT", 0.01))
+        except Exception:      # an info-only extra must never break a ticker's screen
+            velacc = None
 
     # swing support / resistance per timeframe and today's range - context only.
     # The stop and target come from the setup (evaluate_setups); a ticker with no setup has neither.
@@ -403,6 +419,7 @@ def run_screen(ticker: str, cfg: dict, sp500_members: dict | None = None,
         "sr_levels": sr_levels,
         "today_range": today_range,
         "daily_atr": round(daily_atr_val, 2),
+        "velacc": velacc,
         "h1_macd_ok": h1_macd_ok,
         "vol_ok": vol_ok,
         "stop": stop,
@@ -774,6 +791,14 @@ def report_to_row(report: dict, report_group: str) -> dict:
         row[f"conf_{check_key(lbl)}"] = ok
     for lbl, ok in sig["turn"]:
         row[f"turn_{check_key(lbl)[:12]}"] = ok
+    # --- velocity / acceleration (info only - not part of the verdict)
+    va = report.get("velacc") or {}
+    row.update({
+        "va_vel_atr": va.get("vel"), "va_acc_atr": va.get("acc"), "va_trend_vel_atr": va.get("trend_vel"),
+        "va_phase": va.get("phase"), "va_acc_turned_up": va.get("acc_turned_up"),
+        "va_dip_slowing": va.get("dip_slowing"), "va_fit": va.get("fit"), "va_tone": va.get("tone"),
+        "va_meaning": va.get("meaning"), "va_entry_read": va.get("entry"), "va_hold_read": va.get("hold"),
+    })
     fails = report_filter_checks(report)
     row["filter_checks_failed"] = sum(fails.values())
     for k, v in fails.items():

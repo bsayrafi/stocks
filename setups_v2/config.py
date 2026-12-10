@@ -112,6 +112,15 @@ CONFIGH = {
     # ATR period (daily ATR = the unit for stops and level distances)
     "ATR_PERIOD": 14,
 
+    # Velocity / acceleration of the daily close - DISPLAY ONLY (report card, summary table, CSV).
+    # The setup engine, the BUY/WATCH verdict and backtest_v2 do not use these.
+    "VELACC_ENABLED": True,
+    "VELACC_FAST": 10,             # velocity = 1-day slope of this daily EMA, in ATRs per day
+    "VELACC_SLOW": 50,             # background trend velocity = 1-day slope of this daily EMA
+    "VELACC_ACC_DAYS": 3,          # acceleration = change of velocity over this many days, per day
+    "VELACC_VEL_FLAT": 0.05,       # |velocity| below this (ATR/day) counts as flat
+    "VELACC_ACC_FLAT": 0.01,       # |acceleration| below this (ATR/day per day) counts as steady
+
     # Candlestick pattern detection
     "CANDLE_BODY_RATIO": 0.3,      # body must be <= this fraction of range to count as "small body"
     "CANDLE_WICK_RATIO": 2.0,      # wick must be >= this multiple of body to count as "long wick"

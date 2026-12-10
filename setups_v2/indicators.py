@@ -58,6 +58,134 @@ def average_true_range(df: pd.DataFrame, period: int) -> pd.Series:
     return true_range.rolling(period).mean()
 
 
+def velocity_acceleration(daily: pd.DataFrame, atr: float, fast: int = 10, slow: int = 50, acc_days: int = 3,
+                          vel_flat: float = 0.05, acc_flat: float = 0.01, history: int = 5) -> dict | None:
+    """Rate of change of the daily close (velocity) and the rate of change of that (acceleration).
+    DISPLAY ONLY: the setup engine and backtest_v2 do not use any of this.
+
+      velocity     = 1-day change of the EMA(fast) of the close, in daily ATRs per day
+      acceleration = change of that velocity over acc_days, per day (ATRs per day per day)
+      trend vel.   = 1-day change of the EMA(slow): the background trend
+    Everything is in ATR units, so a $40 and a $900 stock compare. The EMA smooths the noise that a raw
+    day-to-day difference would blow up (worse again for the 2nd derivative), at the cost of some lag.
+    Today's bar, if still in progress, counts at the current price, like the rest of the live report."""
+    close = daily["Close"].dropna()
+    if not atr or atr != atr or len(close) < fast + acc_days + 3:
+        return None
+    vel = close.ewm(span=fast, adjust=False).mean().diff() / atr
+    acc = ((vel - vel.shift(acc_days)) / acc_days).dropna()
+    v, a = float(vel.iloc[-1]), float(acc.iloc[-1])
+    trend = None
+    if len(close) >= slow + 2:
+        trend = float((close.ewm(span=slow, adjust=False).mean().diff() / atr).iloc[-1])
+
+    sv = 1 if v > vel_flat else -1 if v < -vel_flat else 0          # sign of velocity (0 = flat)
+    sa = 1 if a > acc_flat else -1 if a < -acc_flat else 0          # sign of acceleration (0 = steady)
+    phase = {
+        (1, 1): "Rising, speeding up", (1, -1): "Rising, slowing", (1, 0): "Rising, steady",
+        (-1, -1): "Falling, speeding up", (-1, 1): "Falling, slowing", (-1, 0): "Falling, steady",
+        (0, 1): "Flat, turning up", (0, -1): "Flat, turning down", (0, 0): "Flat",
+    }[(sv, sa)]
+    out = {
+        "vel": round(v, 3), "acc": round(a, 3),
+        "trend_vel": None if trend is None else round(trend, 3),
+        "phase": phase, "sv": sv, "sa": sa,
+        # acceleration crossed above zero on this bar or the one before
+        "acc_turned_up": bool(a > 0 and len(acc) >= 3 and min(float(acc.iloc[-2]), float(acc.iloc[-3])) <= 0),
+        # a dip inside a rising background trend that is losing force: the classic "pullback ending" picture
+        "dip_slowing": bool(trend is not None and trend > 0 and v < 0 and a > acc_flat),
+        "vel_hist": [round(float(x), 2) for x in vel.iloc[-history:]],
+        "vel_then": round(float(vel.iloc[-1 - acc_days]), 3),     # velocity acc_days ago (acc = (vel - vel_then) / days)
+        # velocity was clearly negative on one of the 5 bars before this one: a real dip happened recently
+        "was_falling": bool((vel.iloc[-6:-1] < -vel_flat).any()),
+        "params": {"fast": fast, "slow": slow, "acc_days": acc_days, "vel_flat": vel_flat, "acc_flat": acc_flat},
+    }
+    out.update(velacc_reading(out))
+    return out
+
+
+def velacc_reading(va: dict) -> dict:
+    """What velocity / acceleration look like for the v2 plan (buy a pullback in a daily uptrend) and what the
+    current values mean for a new entry and for a position you already hold. TEXT ONLY - the verdict, stop and exit
+    of the plan never change because of this.
+
+    Ideal picture for a pullback entry (the plan buys the END of a pullback in an uptrend):
+      1. background trend rising       EMA50 velocity > 0
+      2. price has really pulled back  EMA10 velocity < 0, or flat right after being negative (a dip, not just a pause)
+      3. the dip is losing force       acceleration > 0 (each day falls less / starts to rise)
+    Returns {"ideal": [(label, ok)], "fit", "tone": good|wait|late|bad, "numbers", "meaning", "entry", "hold"}."""
+    p = va["params"]
+    sv, sa, trend = va["sv"], va["sa"], va["trend_vel"]
+    dipped = va.get("was_falling", False)
+    trend_up = trend is not None and trend > 0
+    ideal = [
+        (f"EMA{p['slow']} velocity > 0 (uptrend)", trend_up),
+        (f"EMA{p['fast']} velocity < 0, or flat right after a dip (really pulled back)", sv < 0 or (sv == 0 and dipped)),
+        (f"Acceleration > +{p['acc_flat']:g} (dip losing force)", sa > 0),
+    ]
+    then = va.get("vel_then")
+    numbers = (f"EMA{p['fast']} slope went {then:+.2f} → {va['vel']:+.2f} ATR/day over {p['acc_days']} days, "
+               f"so acceleration = {va['acc']:+.3f}/day. Flat = within ±{p['vel_flat']:g}, steady = within ±{p['acc_flat']:g}."
+               if then is not None else "")
+
+    # (meaning, tone, entry, hold) - plain words: what price is doing, then what it means for this plan
+    WAIT_END = "The plan buys the END of a pullback: wait until the slope goes negative, then acceleration turns positive."
+    table = {
+        (-1, 1): ("Price is pulling back, but falls less each day: the dip is running out of force.",
+                  "good", "This is the end-of-pullback picture the plan buys. The turn checks (daily + 1h) still "
+                          "decide the entry.",
+                  "A normal dip that is fading - keep the stop, no action."),
+        (-1, 0): ("Price is pulling back at a steady pace - no sign yet of the dip slowing.",
+                  "wait", "Too early: wait until it falls less each day (acceleration > 0).",
+                  "Pullback still under way - the stop decides, no action."),
+        (-1, -1): ("Price is falling faster each day: the pullback is gaining force.",
+                   "bad", "Don't catch it - wait until the fall starts slowing (acceleration > 0).",
+                   "Selling is speeding up - check how far price is from your stop."),
+        (1, 1): ("Price is rising faster each day: a strong move is under way.",
+                 "late", "No pullback to buy - late for this plan. Only within 'Buy up to'; don't chase.",
+                 "Strongest state - let it run; the EMA20 trail does the work once +2R."),
+        (1, 0): ("Price is rising at a steady pace.",
+                 "late", "No pullback to buy - only within 'Buy up to'; don't chase.",
+                 "Healthy rise - hold."),
+        (1, -1): ("Still rising, but less each day: the move is losing steam.",
+                  "late", "Late, and a pullback (the plan's entry) may be coming - better to wait for it.",
+                  "Heads-up: the rise is fading. The plan has no profit target, so keep the stop / trail as they are."),
+    }
+    if dipped:
+        table.update({
+            (0, 1): ("The dip has stopped and the slope is starting to rise again.",
+                     "good", "Good timing: the pullback looks done and the turn is starting - matches the plan; the "
+                             "turn checks decide.",
+                     "Turning back up after the dip - healthy."),
+            (0, 0): ("The dip has stopped falling and price is going sideways.",
+                     "wait", "Pullback may be done, but no upturn yet - wait for acceleration to turn positive.",
+                     "Dip has paused - hold."),
+            (0, -1): ("The dip paused but the slope is bending down again: a second leg down may start.",
+                      "wait", "The pullback isn't finished - wait. " + WAIT_END,
+                      "Momentum rolling over again - watch the stop (plan unchanged)."),
+        })
+    else:
+        table.update({
+            (0, 1): ("A pause in the rise that is picking up again - there was no real pullback.",
+                     "late", "No dip to buy - buying here is buying strength; only within 'Buy up to'.",
+                     "Rise resuming after a pause - healthy."),
+            (0, 0): ("The rise has paused and price is going sideways - no pullback yet.",
+                     "wait", "Nothing for this plan to buy yet - wait for a dip.",
+                     "Pause in the rise - hold."),
+            (0, -1): ("The rise has stalled and the slope is still bending down: usually the START of a pullback.",
+                      "wait", WAIT_END,
+                      "Rise stalled and tipping over - a heads-up only; keep the stop / trail (plan unchanged)."),
+        })
+    meaning, tone, entry, hold = table[(sv, sa)]
+    if not trend_up:
+        tone = "bad"
+        meaning += f" But the background trend (EMA{p['slow']}) is not rising."
+        entry = "The plan only buys pullbacks in an uptrend (EMA50 rising) - not an entry, whatever the momentum."
+        hold = "Background trend no longer rising - the structural stop / EMA20 trail is what protects the trade."
+    return {"ideal": ideal, "fit": sum(ok for _, ok in ideal), "tone": tone,
+            "numbers": numbers, "meaning": meaning, "entry": entry, "hold": hold}
+
+
 # ---------------------------------------------------------------- candlestick patterns
 # Each function takes the OHLC dataframe and looks at the LAST candle(s).
 # Returns True if that specific bullish pattern is present right now.

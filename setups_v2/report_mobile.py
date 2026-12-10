@@ -511,6 +511,14 @@ def render_mobile_card(report: dict, row: dict) -> str:
     return "".join(out)
 
 
+def _va_phase(r: dict):
+    """Velocity / acceleration phase from a row (info only); flags a fading dip. None if missing (older rows)."""
+    p = r.get("va_phase")
+    if not isinstance(p, str) or not p:
+        return None
+    return p + (" - dip losing force" if r.get("va_dip_slowing") in (True, "True") else "")
+
+
 def mobile_summary(rows: list) -> str:
     """Top of the phone report: one tappable row per BUY / WATCH ticker, closest to a BUY first."""
     picks = [r for r in rows if r.get("signal") in ("BUY", "WATCH") and r.get("report") == "up"]
@@ -524,7 +532,8 @@ def mobile_summary(rows: list) -> str:
     n_buy = sum(1 for r in picks if r["signal"] == "BUY")
     out = [f'<p class="sub">{n_buy} BUY &middot; {len(picks) - n_buy} WATCH &middot; closest to a BUY first. Tap a row for the full card.</p>',
            '<div class="legend"><b>Exit plan:</b> initial stop, no profit target. After +2R trail the stop under the daily EMA20 '
-           '(raise only), leave after 90 trading days. <b>Gap</b> = distance from a BUY (0 = BUY). Only pullbacks in an uptrend are traded.</div>']
+           '(raise only), leave after 90 trading days. <b>Gap</b> = distance from a BUY (0 = BUY). Only pullbacks in an uptrend are traded. '
+           'The daily momentum phase (velocity / acceleration) is info only and does not change the plan.</div>']
     for r in picks:
         kind = "buy" if r["signal"] == "BUY" else "watch"
         g = gap(r)
@@ -544,6 +553,8 @@ def mobile_summary(rows: list) -> str:
             + (f'<span class="pill {gcls}">gap {g:.1f}</span>' if kind == "watch" and g != 99.0 else "")
             + f'</span><span class="px">{_m_num(r.get("current_price"))}{_ext_line(r, "up", "dn", "span")}</span></div>'
             f'<div class="r2">{html.escape(str(r.get("setup_label") or ""))} &middot; R:R {_m_num(r.get("setup_rr"))} '
-            f'&middot; stop {_m_num(r.get("setup_stop"))}</div>'
+            f'&middot; stop {_m_num(r.get("setup_stop"))}'
+            + (f' &middot; <span class="note">{html.escape(str(phase))}</span>' if (phase := _va_phase(r)) else "")
+            + '</div>'
             + (f'<div class="r3">{r3}</div>' if r3 else "") + "</a>")
     return "".join(out)

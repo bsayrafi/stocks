@@ -74,6 +74,39 @@ def print_signal_block(signal: dict) -> None:
         print("  Also detected: " + ", ".join(f"{s['label']} ({'BUY' if s['buy'] else 'watch' if s['near'] else 'weak'})" for s in others))
 
 
+def _nn(v):
+    """Row value -> None for missing / NaN (rows saved before a column existed), real bools for "True"/"False"."""
+    if v is None or (isinstance(v, float) and v != v):
+        return None
+    if isinstance(v, str) and v in ("True", "False"):
+        return v == "True"
+    return v
+
+
+def velacc_html(phase, vel, acc, dip_slowing=False, acc_turned_up=False, nums: bool = True, fit=None) -> str:
+    """Velocity / acceleration as a small coloured label (info only - not part of the verdict).
+    Takes plain values so it works both from a report's "velacc" dict and from a CSV-style row (va_* keys)."""
+    if not phase:
+        return '<span class="va"><span class="nums">n/a</span></span>'
+    cls = "up" if str(phase).startswith("Rising") else "dn" if str(phase).startswith("Falling") else "flat"
+    out = f'<span class="va"><span class="ph {cls}">{html.escape(str(phase))}</span>'
+    try:
+        vel, acc = float(vel), float(acc)
+    except (TypeError, ValueError):
+        vel = acc = None
+    if nums and vel is not None and acc is not None:
+        out += f'<br><span class="nums">vel {vel:+.2f} &middot; acc {acc:+.3f}</span>'
+    try:
+        out += f'<br><span class="fit">ideal fit {int(fit)}/3</span>' if fit is not None else ""
+    except (TypeError, ValueError):
+        pass
+    if dip_slowing:
+        out += '<br><span class="flag">dip losing force</span>'
+    elif acc_turned_up:
+        out += '<br><span class="flag">acc turned up</span>'
+    return out + "</span>"
+
+
 def render_signal_section(report: dict) -> str:
     sig, cfg = report["signal"], report["cfg"]
     ctx = sig["context"]
@@ -101,6 +134,31 @@ def render_signal_section(report: dict) -> str:
            f"{sig['vol']['rvol_live'] if sig['vol']['rvol_live'] is not None else 'n/a'}x / "
            f"{html.escape(str(sig['vol']['done_ratios'][-3:]))}"),
     ])
+    va = report.get("velacc")
+    if va:
+        p = va["params"]
+        left += (
+            kv(f"Velocity / acceleration (EMA{p['fast']}, info only)",
+               velacc_html(va["phase"], va["vel"], va["acc"], va["dip_slowing"], va["acc_turned_up"]))
+            + kv(f"Trend velocity (EMA{p['slow']})",
+                 "n/a" if va["trend_vel"] is None else f"{va['trend_vel']:+.3f} ATR/day")
+            + kv("Velocity, last 5 days", html.escape(" → ".join(f"{x:+.2f}" for x in va["vel_hist"]))
+                 + ' <span class="note">(ATR/day)</span>'))
+        if va.get("ideal"):
+            marks = "<br>".join(
+                f'<span class="va-ok {"y" if ok else "n"}">{"&#10003;" if ok else "&#10007;"}</span> {html.escape(lbl)}'
+                for lbl, ok in va["ideal"])
+            tone = va.get("tone", "wait")
+            left += (
+                kv(f"Ideal for your plan ({va['fit']}/3 now)", f'<span class="va-ideal">{marks}</span>')
+                + (kv("What the numbers say", f'<span class="va-read">{html.escape(va["numbers"])}</span>')
+                   if va.get("numbers") else "")
+                + (kv("What it means", f'<span class="va-read">{html.escape(va["meaning"])}</span>')
+                   if va.get("meaning") else "")
+                + kv("Now, for a new entry", f'<span class="va-read {tone}">{html.escape(va["entry"])}</span>')
+                + kv("Now, if you hold it", f'<span class="va-read">{html.escape(va["hold"])}</span>')
+                + kv("", '<span class="note">Vel / Acc is info only: the BUY / WATCH verdict, stop and exit of '
+                         'the plan do not change with it.</span>'))
 
     if sig["setup"]:
         plan_ok = sig["rr"] is not None and sig["rr"] >= cfg["SETUP_MIN_RR"]
@@ -1153,6 +1211,17 @@ def build_html_report(title: str, ticker_sections_html: str) -> str:
   .px-closed {{ color: var(--muted); }}
   .badge.watch {{ background: rgba(245,176,65,0.15); color: #f5b041; }}
   .badge.wait {{ background: rgba(85,96,112,0.25); color: #8a93a0; }}
+  .va {{ white-space: nowrap; font-size: 12px; }}
+  .va .ph {{ font-weight: 600; }}
+  .va .ph.up {{ color: var(--pass); }} .va .ph.dn {{ color: var(--fail); }} .va .ph.flat {{ color: var(--muted); }}
+  .va .nums {{ color: var(--muted); font-variant-numeric: tabular-nums; }}
+  .va-ideal {{ font-size: 12px; line-height: 1.6; }}
+  .va-ok {{ display: inline-block; width: 14px; font-weight: 700; }} .va-ok.y {{ color: var(--pass); }} .va-ok.n {{ color: var(--fail); }}
+  .va-read {{ font-size: 12px; line-height: 1.5; }}
+  .va-read.good {{ color: var(--pass); }} .va-read.wait, .va-read.late {{ color: #f5b041; }} .va-read.bad {{ color: #ee8a80; }}
+  .va .fit {{ color: var(--muted); font-size: 11px; }}
+  .va .flag {{ display: inline-block; margin-top: 2px; padding: 1px 7px; border-radius: 999px; font-size: 11px;
+               background: rgba(77,208,225,0.14); color: #4dd0e1; }}
 
   table {{ border-collapse: collapse; width: 100%; font-size: 13px; }}
   th, td {{ text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--border); }}
@@ -1522,6 +1591,16 @@ _SUMMARY_COLS = [
              "+2R, the stop trails under the daily EMA20 (raise only)."),
     ("Resistance (R:R)", "Nearest real resistance above the price (a swing level with 2+ touches, or a 20-bar / "
                          "window / 52-week high). Used only to measure R:R - it is not a profit target."),
+    ("Vel / Acc", "INFO ONLY - does not change BUY / WATCH / WAIT and is not in the backtest.<br>"
+                  "<b>Velocity</b> = slope of the daily EMA10, in ATRs per day (+ rising, - falling).<br>"
+                  "<b>Acceleration</b> = how that slope changed over the last 3 days, per day "
+                  "(+ speeding up / a fall slowing, - slowing / a fall speeding up).<br>"
+                  "<b>dip losing force</b> = EMA50 rising, EMA10 falling, acceleration up: the pullback is fading.<br>"
+                  "<b>acc turned up</b> = acceleration crossed above zero in the last 2 bars.<br>"
+                  "<b>Ideal fit</b> = how many of the 3 ideal pullback conditions hold: EMA50 velocity &gt; 0, "
+                  "EMA10 velocity negative or flat right after a dip (really pulled back), acceleration &gt; 0 (dip losing force). "
+                  "The card spells out what the current values mean for a new entry and for a position you hold.<br>"
+                  "Today's bar counts at the current price."),
     ("What would make it a BUY", "The conditions still missing, in order; all of them must hold. Turn levels "
                                  "(today's open / mid-range, session VWAP) move during the day."),
 ]
@@ -1603,6 +1682,7 @@ def _setup_summary_card(rows: list, down_file: str | None = None, header_right: 
                  f'<td class="num">{f(r.get("setup_buy_up_to"))}</td>'
                  f'<td class="num">{f(r.get("setup_buy_below"))}</td>'
                  f'<td class="num">{f(r.get("setup_stop"))}</td><td class="num">{f(r.get("setup_target"))}</td>'
+                 f'<td>{velacc_html(_nn(r.get("va_phase")), _nn(r.get("va_vel_atr")), _nn(r.get("va_acc_atr")), _nn(r.get("va_dip_slowing")) is True, _nn(r.get("va_acc_turned_up")) is True, fit=_nn(r.get("va_fit")))}</td>'
                  f'<td class="buywhen">{waiting}</td></tr>')
     n_active = len(picks) - n_forming
     count = f"{n_active}" + (f" + {n_forming} forming" if n_forming else "")
@@ -1615,6 +1695,8 @@ def _setup_summary_card(rows: list, down_file: str | None = None, header_right: 
             '<strong>Buy up to</strong> = the highest entry that still gives R:R at or above the minimum '
             'with the same stop; <strong>Buy at/below</strong> = the price a pullback must reach to get there. '
             'Only pullbacks in an uptrend are traded (the only setup with a measurable backtest edge); other setups are not shown as BUY.<br>'
+            '<strong>Vel / Acc</strong> (velocity / acceleration of the daily close) is <strong>information only</strong>: it does not '
+            'change the plan, the signal, the stop or the exit, and it has not been backtested.<br>'
             '<strong>Greyed rows (WAIT)</strong> = a traded setup that is still forming: too many items fail for a WATCH yet.<br>'
             'Sorted by signal (BUY, WATCH, WAIT), then by Gap = distance from a BUY (0 = BUY). A missing turn or confirmation counts 1 each, '
             'a price/R:R problem 2-5 depending on how far the entry zone is, an extended stock 2, a failed structural '
