@@ -1,0 +1,5 @@
+plan,trades,win_pct,avg_bps,t_trade,worst_pct,cagr,max_dd,sharpe,expo_pct,vs_cur_bps_yr,t_vs_cur
+CURRENT plan (top 3 green),1515,53.6634,19.9319,4.9451,-8.2200,18.8464,-8.8418,1.7878,35.3641,0.0000,
+X-close hold to next close,1515,52.2772,14.6562,2.0597,-8.2200,12.1619,-19.0990,0.7330,35.3641,-470.1590,-0.7349
+X-gapup hold to close if open >= +1%,1515,48.7129,14.0432,2.5768,-8.2200,12.3571,-12.3806,0.9482,35.3641,-524.7852,-1.3621
+X-gapdown hold to close if open < entry,1515,68.9769,21.6856,4.1356,-8.2200,20.3373,-10.4047,1.5223,35.3641,156.2832,0.4644

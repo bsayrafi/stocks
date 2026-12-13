@@ -1,0 +1,30 @@
+Tweak 6 - position sizing
+=========================
+
+Data: 498 S&P 500 stocks (today's members - survivorship bias), 2017-12-21 -> 2026-12-07, official close/open fills, cost 2 bps round trip,
+      8% stop modelled on the next open (-8% - 0.2% slippage). Earnings source: cache.
+
+FULL 10 YEARS
+                                     trades win_pct avg_bps t_trade worst_pct  cagr max_dd sharpe expo_pct vs_cur_bps_yr t_vs_cur
+plan                                                                                                                             
+CURRENT plan (top 3 green)             2474    55.8    23.8    7.05      -8.2  23.9  -12.8   2.03       37             -        -
+S-invvol inverse-volatility weights    2474    55.8    23.8    7.05      -8.2  20.1  -12.2   1.93       36          -324    -3.40
+S-full capital over picks (max 1/2)    2474    55.8    23.8    7.05      -8.2  31.9  -18.4   1.99       49          +673    +4.70
+
+CLEAN WINDOW 2021-04-01 -> (earnings dates known for ~all stocks)
+                                     trades win_pct avg_bps t_trade worst_pct  cagr max_dd sharpe expo_pct vs_cur_bps_yr t_vs_cur
+plan                                                                                                                             
+CURRENT plan (top 3 green)             1515    53.7    19.9    4.95      -8.2  18.8   -8.8   1.79       35             -        -
+S-invvol inverse-volatility weights    1515    53.7    19.9    4.95      -8.2  16.1   -9.1   1.72       35          -239    -2.44
+S-full capital over picks (max 1/2)    1515    53.7    19.9    4.95      -8.2  26.4  -12.9   1.83       48          +658    +3.94
+
+Columns: avg_bps = average net return per trade (ignores position size) | t_trade = t-stat of the per-trade mean |
+  cagr / max_dd / sharpe = portfolio (3 slots of 1/3, cash when empty) | expo_pct = average capital in use |
+  vs_cur_bps_yr = extra portfolio return per year vs the current plan (bps; 100 = 1%/yr) |
+  t_vs_cur = t-stat of the nightly difference vs the current plan: |t| < 2 is easily noise.
+
+PORTFOLIO RETURN BY YEAR (%)
+Date                                  2017   2018   2019   2020   2021   2022   2023   2024   2025   2026
+CURRENT plan (top 3 green)            -1.0   26.6    0.1   93.6   24.7   -1.0    8.0   54.7   18.0   14.6
+S-invvol inverse-volatility weights   -1.2   24.4    2.1   69.3   20.3   -2.1    7.1   46.5   12.9   15.5
+S-full capital over picks (max 1/2)   -1.6   37.9   -2.0  125.1   31.4   -1.7   10.3   80.3   26.0   22.6

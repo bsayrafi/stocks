@@ -338,10 +338,10 @@ def _stop_line(tbl):
             "'allow outside regular trading hours' ON, same OCA group as the OPG sell (one fills -> other cancelled)")
 
 
-def format_report(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots):
+def format_report(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots, label="Overnight picks"):
     lines = []
     local = now_ny.astimezone()
-    lines.append(f"Overnight picks - {now_ny:%Y-%m-%d %H:%M} New York ({local:%H:%M} your time)")
+    lines.append(f"{label} - {now_ny:%Y-%m-%d %H:%M} New York ({local:%H:%M} your time)")
     lines.append(f"Data: {source} | earnings: {earn_src}")
     lines.append(f"Market filter: SPY {spy['spy_last']:.2f} vs SMA200 {spy['spy_sma']:.2f} -> "
                  f"{'OK' if market_ok else 'NO TRADES TONIGHT'}")
@@ -373,7 +373,8 @@ def format_report(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots)
     return "\n".join(lines)
 
 
-def log_run(tbl, now_ny, source, market_ok):
+def log_run(tbl, now_ny, source, market_ok, log_path=None):
+    log_path = log_path or LOG_PATH
     out = tbl.reset_index().rename(columns={"index": "ticker"})
     out.insert(0, "date", now_ny.date().isoformat())
     out.insert(1, "run_ts_ny", now_ny.strftime("%Y-%m-%d %H:%M:%S"))
@@ -382,12 +383,12 @@ def log_run(tbl, now_ny, source, market_ok):
     cols = ["date", "run_ts_ny", "rank", "ticker", "last", "open", "volume", "dollar_vol", "day_pct", "sma200",
             "beta", "above_sma", "green", "earnings", "market_ok", "decision", "shares", "stop_price", "source"]
     out = out.reindex(columns=cols)
-    if os.path.exists(LOG_PATH):
-        old = pd.read_csv(LOG_PATH)
+    if os.path.exists(log_path):
+        old = pd.read_csv(log_path)
         if list(old.columns) != cols:                # older log without the stop column: rewrite with it
-            pd.concat([old.reindex(columns=cols), out]).to_csv(LOG_PATH, index=False, float_format="%.4f")
+            pd.concat([old.reindex(columns=cols), out]).to_csv(log_path, index=False, float_format="%.4f")
             return
-    out.to_csv(LOG_PATH, mode="a", header=not os.path.exists(LOG_PATH), index=False, float_format="%.4f")
+    out.to_csv(log_path, mode="a", header=not os.path.exists(log_path), index=False, float_format="%.4f")
 
 
 def notify(text, title):
@@ -409,7 +410,8 @@ def notify(text, title):
 # ----------------------------------------------------------------------------
 # HTML report (same cards as enrich_html_v2: charts, levels, news, catalysts, analysts, fundamentals)
 # ----------------------------------------------------------------------------
-def _summary_card_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots, card_id):
+def _summary_card_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots, card_id,
+                       label="Overnight picks", rules_html=None):
     import html as _h
     rows = ""
     for t, r in tbl.iterrows():
@@ -436,7 +438,7 @@ def _summary_card_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, s
     mkt = (f"SPY {spy['spy_last']:.2f} vs SMA200 {spy['spy_sma']:.2f} &rarr; "
            + ("<span style='color:#2ecc71'>OK</span>" if market_ok
               else "<span style='color:#e74c3c'>NO TRADES TONIGHT</span>"))
-    return (f'<section class="card"><div class="card-head"><h2>Overnight picks - {now_ny:%a %d %b %Y %H:%M} New York</h2></div>'
+    return (f'<section class="card"><div class="card-head"><h2>{label} - {now_ny:%a %d %b %Y %H:%M} New York</h2></div>'
             f'<div class="runinfo">Market filter: {mkt}<br>Data: {_h.escape(source)} | earnings: {_h.escape(earn_src)}'
             + (f" | capital {capital:,.0f} / {slots} slots" if capital else "") + "</div>"
             '<div class="table-wrap"><table class="summary-table"><thead><tr>'
@@ -446,13 +448,15 @@ def _summary_card_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, s
                + ", ".join(f"{_h.escape(t)} (beta {b:.1f}, ${dv / 1e9:.1f}B)" for t, b, dv in tbl.attrs.get("excluded", []))
                + "</p>" if tbl.attrs.get("excluded") else "")
             + f'<p class="runinfo">{orders}</p>'
-            f'<p class="note">Rules: leave out stocks with beta &gt; 3, then take the top {tbl.attrs.get("top", 3)} S&amp;P 500 stocks by dollar volume; '
-            "buy only if SPY &gt; SMA200, stock &gt; SMA200, no earnings today or next trading day, "
-            "green candle (price above today's open); no replacement for dropped stocks. The BUY / WATCH / WAIT badges on the cards below are the v2 swing-setup signals, "
-            "not the overnight decision.</p></section>")
+            + (f'<p class="note">{rules_html} The BUY / WATCH / WAIT badges on the cards below are the v2 swing-setup '
+               "signals, not the overnight decision.</p></section>" if rules_html else
+               f'<p class="note">Rules: leave out stocks with beta &gt; 3, then take the top {tbl.attrs.get("top", 3)} S&amp;P 500 stocks by dollar volume; '
+               "buy only if SPY &gt; SMA200, stock &gt; SMA200, no earnings today or next trading day, "
+               "green candle (price above today's open); no replacement for dropped stocks. The BUY / WATCH / WAIT badges on the cards below are the v2 swing-setup signals, "
+               "not the overnight decision.</p></section>"))
 
 
-def _summary_lite_html(tbl, market_ok, spy, now_ny, capital, card_id):
+def _summary_lite_html(tbl, market_ok, spy, now_ny, capital, card_id, label="Overnight picks"):
     """Phone summary: one short line per stock instead of a wide table."""
     import html as _h
     lines = ""
@@ -470,14 +474,15 @@ def _summary_lite_html(tbl, market_ok, spy, now_ny, capital, card_id):
               + (f" Stop {tbl.attrs.get('stop_pct', 0):g}% below each fill, outside RTH, OCA with the OPG sell."
                  if _stop_line(tbl) else ""))
     mkt = "OK" if market_ok else "NO TRADES TONIGHT"
-    return (f'<section class="card"><h2>Overnight picks {now_ny:%d %b %H:%M} NY</h2>'
+    return (f'<section class="card"><h2>{label} {now_ny:%d %b %H:%M} NY</h2>'
             f'<div style="color:#9aa4b2">SPY {spy["spy_last"]:.2f} vs SMA200 {spy["spy_sma"]:.2f}: {mkt}</div>'
             f'{lines}<p><b>{orders}</b></p>'
             '<p style="color:#9aa4b2;font-size:12px">Card badges (BUY/WATCH/WAIT) below are the v2 swing signals, '
             'not the overnight decision.</p></section>')
 
 
-def build_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots, notify_phone=False):
+def build_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots, notify_phone=False,
+               label="Overnight picks", file_prefix="overnight_picks", rules_html=None):
     """Writes reports/overnight_picks_<date>_<time>.html (+ _lite.html for the phone) using
     enrich_html_v2's own data and cards for each of the top stocks. Returns the desktop path."""
     from concurrent.futures import ThreadPoolExecutor
@@ -528,17 +533,19 @@ def build_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots, no
         with ThreadPoolExecutor(max_workers=min(5, max(1, len(tickers)))) as ex:
             cards = list(ex.map(one, tickers))
 
-        summary = _summary_card_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots, v2._card_id)
+        summary = _summary_card_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots, v2._card_id,
+                                     label=label, rules_html=rules_html)
         stamp = now_ny.strftime("%Y%m%d_%H%M")
         os.makedirs("reports", exist_ok=True)
-        path = os.path.join(ROOT, "reports", f"overnight_picks_{stamp}.html")
+        path = os.path.join(ROOT, "reports", f"{file_prefix}_{stamp}.html")
         lite = path.replace(".html", "_lite.html")
-        title = f"Overnight picks {now_ny:%Y-%m-%d %H:%M} NY"
+        title = f"{label} {now_ny:%Y-%m-%d %H:%M} NY"
         with open(path, "w", encoding="utf-8") as f:
             f.write(v2.build_html_report(title, summary + "\n".join(c[0] for c in cards)))
         try:
             with open(lite, "w", encoding="utf-8") as f:
-                f.write(v2.build_mobile_report(title, _summary_lite_html(tbl, market_ok, spy, now_ny, capital, v2._card_id)
+                f.write(v2.build_mobile_report(title, _summary_lite_html(tbl, market_ok, spy, now_ny, capital, v2._card_id,
+                                                                         label=label)
                                                + "\n".join(c[1] for c in cards)))
         except Exception as e:
             print(f"  phone version failed ({type(e).__name__}: {e})")
@@ -549,7 +556,7 @@ def build_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots, no
             buys = tbl[tbl["decision"] == "BUY"]
             msg = (f"BUY {', '.join((f'{t} {int(r.shares)}' if capital else t) + (f' stop~{r.stop_price:.2f}' if r.stop_price == r.stop_price else '') for t, r in buys.iterrows())} at the close; "
                    "sell at the next open; stops outside RTH, OCA with OPG" if len(buys) else "No buys tonight")
-            v2.send_ntfy_file(lite or path, title=f"Overnight picks {now_ny:%d %b %H:%M} NY", message=msg,
+            v2.send_ntfy_file(lite or path, title=f"{label} {now_ny:%d %b %H:%M} NY", message=msg,
                               tags="moneybag", priority="high" if len(buys) else "default")
         return path
     finally:
@@ -559,11 +566,12 @@ def build_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots, no
 # ----------------------------------------------------------------------------
 # Review (paper trading)
 # ----------------------------------------------------------------------------
-def review(cost_bps):
-    if not os.path.exists(LOG_PATH):
-        print(f"No log yet ({LOG_PATH}). Run the picker on a few evenings first.")
+def review(cost_bps, log_path=None, backtest_note="~24 bps before costs (top 3)"):
+    log_path = log_path or LOG_PATH
+    if not os.path.exists(log_path):
+        print(f"No log yet ({log_path}). Run the picker on a few evenings first.")
         return
-    log = pd.read_csv(LOG_PATH)
+    log = pd.read_csv(log_path)
     log = log[log["run_ts_ny"] == log.groupby("date")["run_ts_ny"].transform("max")]   # last run per day
     buys = log[log["decision"] == "BUY"].copy()
     if buys.empty:
@@ -595,7 +603,7 @@ def review(cost_bps):
     n = len(res)
     print(f"\n{n} trades | win {100 * (res.overnight_pct > 0).mean():.0f}% | "
           f"avg {100 * res.overnight_pct.mean():.1f} bps before costs, {res.net_bps.mean():.1f} after "
-          f"{cost_bps:g} bps | backtest: ~24 bps before costs (top 3)")
+          f"{cost_bps:g} bps | backtest: {backtest_note}")
     print(f"Price drift from your pick time to the official close: avg {res.drift_pct.mean():+.2f}% "
           "(the MOC fill is the close, so this is not a cost - just how much prices move after the scan)")
 

@@ -1,0 +1,72 @@
+G2 combinations - stronger green (up >= 0.5% from open) with refill / relative volume / trailing stop
+=====================================================================================================
+
+Data: 498 S&P 500 stocks (today's members - survivorship bias), 2017-12-21 -> 2026-12-07, official close/open fills, cost 2 bps round trip,
+      8% stop modelled on the next open (-8% - 0.2% slippage). Earnings source: cache.
+
+G2 trades split by relative volume (net of costs):
+  [full window, from 2017-12-21]
+    rel. volume   0-0.8 : n  351  avg   34.6 bps  t  5.05
+    rel. volume 0.8-1.0 : n  514  avg   25.0 bps  t  3.84
+    rel. volume 1.0-1.3 : n  491  avg   35.6 bps  t  5.16
+    rel. volume 1.3-1.8 : n  310  avg   30.0 bps  t  2.77
+    rel. volume 1.8-    : n  256  avg   41.5 bps  t  2.40
+  [clean window, from 2021-04-01]
+    rel. volume   0-0.8 : n  205  avg   25.7 bps  t  3.11
+    rel. volume 0.8-1.0 : n  347  avg   12.7 bps  t  1.69
+    rel. volume 1.0-1.3 : n  345  avg   28.5 bps  t  3.51
+    rel. volume 1.3-1.8 : n  184  avg   46.4 bps  t  3.33
+    rel. volume 1.8-    : n  145  avg   18.9 bps  t  0.97
+
+FULL 10 YEARS
+                             trades win_pct avg_bps t_trade worst_pct  cagr max_dd sharpe expo_pct vs_cur_bps_yr t_vs_cur
+plan                                                                                                                     
+CURRENT plan (top 3 green)     2474    55.8    23.8    7.05      -8.2  23.9  -12.8   2.03       37             -        -
+G2 up >= 0.5% from open        1922    56.8    32.5    8.10      -8.2  25.6   -9.5   2.37       28          +127    +1.04
+G2+B5 refill from ranks 4-5    2796    55.5    26.6    8.29      -8.2  31.0  -11.9   2.30       41          +571    +2.82
+G2+RV rel. volume >= 1         1057    56.3    35.4    5.75      -8.2  14.6   -7.5   1.74       16          -806    -3.67
+G2+B5+RV                       1611    55.5    31.1    6.42      -8.2  20.0  -10.0   1.91       24          -331    -1.33
+
+CLEAN WINDOW 2021-04-01 -> (earnings dates known for ~all stocks)
+                             trades win_pct avg_bps t_trade worst_pct  cagr max_dd sharpe expo_pct vs_cur_bps_yr t_vs_cur
+plan                                                                                                                     
+CURRENT plan (top 3 green)     1515    53.7    19.9    4.95      -8.2  18.8   -8.8   1.79       35             -        -
+G2 up >= 0.5% from open        1226    54.5    25.1    5.44      -8.2  19.4   -9.5   2.00       29           +37    +0.28
+G2+B5 refill from ranks 4-5    1767    53.3    19.6    5.23      -8.2  21.8  -11.9   1.80       41          +257    +1.08
+G2+RV rel. volume >= 1          674    54.7    31.3    4.47      -8.2  12.9   -7.5   1.75       16          -534    -2.11
+G2+B5+RV                        988    53.7    25.6    4.70      -8.2  15.7  -10.0   1.80       23          -287    -1.06
+
+Columns: avg_bps = average net return per trade (ignores position size) | t_trade = t-stat of the per-trade mean |
+  cagr / max_dd / sharpe = portfolio (3 slots of 1/3, cash when empty) | expo_pct = average capital in use |
+  vs_cur_bps_yr = extra portfolio return per year vs the current plan (bps; 100 = 1%/yr) |
+  t_vs_cur = t-stat of the nightly difference vs the current plan: |t| < 2 is easily noise.
+
+PORTFOLIO RETURN BY YEAR (%)
+Date                          2017   2018   2019   2020   2021   2022   2023   2024   2025   2026
+CURRENT plan (top 3 green)    -1.0   26.6    0.1   93.6   24.7   -1.0    8.0   54.7   18.0   14.6
+G2 up >= 0.5% from open        0.1   31.6   -0.5  102.8   24.5   -2.1    6.8   60.9   22.8   12.0
+G2+B5 refill from ranks 4-5   -0.0   39.3    9.2  116.6   31.1   -4.3    9.0   66.2   30.5   14.0
+G2+RV rel. volume >= 1         0.0   26.9   -4.2   38.2   13.7   -2.6   11.6   28.2   12.1   13.2
+G2+B5+RV                      -0.0   37.9   -0.5   56.4   18.6   -4.2   11.9   34.7   17.6   17.8
+
+
+PART 2 - EXIT WITH A TRAILING STOP (30-minute bars, regular hours)
+  G2: 380 trades with bars, nights 2025-02-11 -> 2026-09-24
+  G2+B5: 573 trades with bars, nights 2025-02-11 -> 2026-09-24
+
+                          trades  win_pct  avg_bps  worst_pct  vs_open_bps  t_vs_open
+picks exit                                                                           
+G2    sell at open (now)     380    52.11    22.80      -6.57         0.00        NaN
+      TS 1%                  380    49.74    16.21      -7.50        -6.59      -1.07
+      TS 2%                  380    47.89    15.32      -7.28        -7.48      -0.85
+      TS-up 1%               380    39.74    16.74      -6.57        -6.06      -1.38
+      TS-up 2%               380    34.47    11.81      -6.57       -10.99      -1.73
+G2+B5 sell at open (now)     573    52.01    20.52      -7.97         0.00        NaN
+      TS 1%                  573    46.77    12.12      -8.89        -8.40      -1.68
+      TS 2%                  573    45.03     7.17      -8.07       -13.35      -1.94
+      TS-up 1%               573    36.82    14.42      -7.97        -6.10      -1.63
+      TS-up 2%               573    31.94     7.21      -7.97       -13.31      -2.59
+
+  vs_open_bps = average change per trade vs selling at the open (same trades);
+  t_vs_open = its t-stat (|t| < 2 is easily noise). Per-trade only: a held position also
+  ties up the capital during the day, which this table ignores.

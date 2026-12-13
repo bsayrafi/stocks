@@ -1,0 +1,4 @@
+plan,trades,win_pct,avg_bps,t_trade,worst_pct,cagr,max_dd,sharpe,expo_pct,vs_cur_bps_yr,t_vs_cur
+CURRENT plan (top 3 green),2474,55.7801,23.8444,7.0530,-8.2200,23.8881,-12.8406,2.0305,36.6356,0.0000,
+W-skip weekend/holiday nights,1959,55.9469,20.9529,5.8574,-8.2200,16.0795,-10.1902,1.7002,29.0093,-669.6188,-3.2819
+W-half size on weekend/holiday nights,2474,55.7801,23.8444,7.0530,-8.2200,19.9758,-11.1287,1.9669,32.8224,-334.8094,-3.2819

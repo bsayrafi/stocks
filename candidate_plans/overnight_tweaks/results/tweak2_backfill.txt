@@ -1,0 +1,30 @@
+Tweak 2 - refill dropped slots from the next ranks
+==================================================
+
+Data: 498 S&P 500 stocks (today's members - survivorship bias), 2017-12-21 -> 2026-12-07, official close/open fills, cost 2 bps round trip,
+      8% stop modelled on the next open (-8% - 0.2% slippage). Earnings source: cache.
+
+FULL 10 YEARS
+                            trades win_pct avg_bps t_trade worst_pct  cagr max_dd sharpe expo_pct vs_cur_bps_yr t_vs_cur
+plan                                                                                                                    
+CURRENT plan (top 3 green)    2474    55.8    23.8    7.05      -8.2  23.9  -12.8   2.03       37             -        -
+B5 refill from ranks 4-5      3501    55.3    20.4    7.43      -8.2  29.3  -14.0   2.02       52          +457    +2.55
+B10 refill from ranks 4-10    4505    54.1    16.0    6.72      -8.2  29.3  -22.3   1.78       67          +481    +1.74
+
+CLEAN WINDOW 2021-04-01 -> (earnings dates known for ~all stocks)
+                            trades win_pct avg_bps t_trade worst_pct  cagr max_dd sharpe expo_pct vs_cur_bps_yr t_vs_cur
+plan                                                                                                                    
+CURRENT plan (top 3 green)    1515    53.7    19.9    4.95      -8.2  18.8   -8.8   1.79       35             -        -
+B5 refill from ranks 4-5      2172    53.1    15.5    4.78      -8.2  20.9  -13.8   1.61       51          +201    +0.94
+B10 refill from ranks 4-10    2809    51.7    11.3    3.86      -8.2  19.1  -22.3   1.26       66           +84    +0.23
+
+Columns: avg_bps = average net return per trade (ignores position size) | t_trade = t-stat of the per-trade mean |
+  cagr / max_dd / sharpe = portfolio (3 slots of 1/3, cash when empty) | expo_pct = average capital in use |
+  vs_cur_bps_yr = extra portfolio return per year vs the current plan (bps; 100 = 1%/yr) |
+  t_vs_cur = t-stat of the nightly difference vs the current plan: |t| < 2 is easily noise.
+
+PORTFOLIO RETURN BY YEAR (%)
+Date                         2017   2018   2019   2020   2021   2022   2023   2024   2025   2026
+CURRENT plan (top 3 green)   -1.0   26.6    0.1   93.6   24.7   -1.0    8.0   54.7   18.0   14.6
+B5 refill from ranks 4-5     -1.2   32.7   10.9  113.9   31.5   -4.0    6.7   66.8   23.6   15.3
+B10 refill from ranks 4-10   -1.4   35.2   13.0  125.0   25.2  -10.2    4.7   79.3   28.2    8.2

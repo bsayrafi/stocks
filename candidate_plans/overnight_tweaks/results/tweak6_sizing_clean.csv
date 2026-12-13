@@ -1,0 +1,4 @@
+plan,trades,win_pct,avg_bps,t_trade,worst_pct,cagr,max_dd,sharpe,expo_pct,vs_cur_bps_yr,t_vs_cur
+CURRENT plan (top 3 green),1515,53.6634,19.9319,4.9451,-8.2200,18.8464,-8.8418,1.7878,35.3641,0.0000,
+S-invvol inverse-volatility weights,1515,53.6634,19.9319,4.9451,-8.2200,16.1473,-9.1176,1.7202,35.0170,-239.1673,-2.4443
+S-full capital over picks (max 1/2),1515,53.6634,19.9319,4.9451,-8.2200,26.4212,-12.9193,1.8267,47.6891,657.6645,3.9369

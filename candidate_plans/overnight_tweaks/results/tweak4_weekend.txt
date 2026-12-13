@@ -1,0 +1,39 @@
+Tweak 4 - weekend and holiday nights
+====================================
+
+Data: 498 S&P 500 stocks (today's members - survivorship bias), 2017-12-21 -> 2026-12-07, official close/open fills, cost 2 bps round trip,
+      8% stop modelled on the next open (-8% - 0.2% slippage). Earnings source: cache.
+
+Current plan's trades by night (from 2017-12-21, net of costs):
+  weeknight (1 day)            trades  1959  avg   21.0 bps  win  55.9%  worst   -8.2%
+  weekend/holiday (2+ days)    trades   515  avg   34.8 bps  win  55.1%  worst   -8.2%
+    Mon nights                 trades   530  avg   18.9 bps  win  54.2%  worst   -8.2%
+    Tue nights                 trades   501  avg   35.4 bps  win  59.9%  worst   -7.2%
+    Wed nights                 trades   499  avg   16.5 bps  win  57.1%  worst   -8.2%
+    Thu nights                 trades   480  avg   14.2 bps  win  52.1%  worst   -6.2%
+    Fri nights                 trades   464  avg   34.9 bps  win  55.6%  worst   -8.2%
+
+FULL 10 YEARS
+                                       trades win_pct avg_bps t_trade worst_pct  cagr max_dd sharpe expo_pct vs_cur_bps_yr t_vs_cur
+plan                                                                                                                               
+CURRENT plan (top 3 green)               2474    55.8    23.8    7.05      -8.2  23.9  -12.8   2.03       37             -        -
+W-skip weekend/holiday nights            1959    55.9    21.0    5.86      -8.2  16.1  -10.2   1.70       29          -670    -3.28
+W-half size on weekend/holiday nights    2474    55.8    23.8    7.05      -8.2  20.0  -11.1   1.97       33          -335    -3.28
+
+CLEAN WINDOW 2021-04-01 -> (earnings dates known for ~all stocks)
+                                       trades win_pct avg_bps t_trade worst_pct  cagr max_dd sharpe expo_pct vs_cur_bps_yr t_vs_cur
+plan                                                                                                                               
+CURRENT plan (top 3 green)               1515    53.7    19.9    4.95      -8.2  18.8   -8.8   1.79       35             -        -
+W-skip weekend/holiday nights            1177    54.0    16.5    3.94      -8.2  11.7  -10.2   1.41       27          -634    -2.59
+W-half size on weekend/holiday nights    1515    53.7    19.9    4.95      -8.2  15.3   -8.7   1.70       31          -317    -2.59
+
+Columns: avg_bps = average net return per trade (ignores position size) | t_trade = t-stat of the per-trade mean |
+  cagr / max_dd / sharpe = portfolio (3 slots of 1/3, cash when empty) | expo_pct = average capital in use |
+  vs_cur_bps_yr = extra portfolio return per year vs the current plan (bps; 100 = 1%/yr) |
+  t_vs_cur = t-stat of the nightly difference vs the current plan: |t| < 2 is easily noise.
+
+PORTFOLIO RETURN BY YEAR (%)
+Date                                    2017   2018   2019   2020   2021   2022   2023   2024   2025   2026
+CURRENT plan (top 3 green)              -1.0   26.6    0.1   93.6   24.7   -1.0    8.0   54.7   18.0   14.6
+W-skip weekend/holiday nights            0.2   22.8    1.5   58.3   19.0   -2.1    6.3   38.9    8.7    2.4
+W-half size on weekend/holiday nights   -0.4   24.7    0.8   75.3   21.9   -1.5    7.2   46.7   13.3    8.4

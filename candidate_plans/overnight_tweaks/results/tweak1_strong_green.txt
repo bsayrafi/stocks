@@ -1,0 +1,51 @@
+Tweak 1 - stronger green candle
+===============================
+
+Data: 498 S&P 500 stocks (today's members - survivorship bias), 2017-12-21 -> 2026-12-07, official close/open fills, cost 2 bps round trip,
+      8% stop modelled on the next open (-8% - 0.2% slippage). Earnings source: cache.
+
+Current plan's trades, kept vs dropped by each stricter check (net of costs):
+  [full window, from 2017-12-21]
+    up >= 0.25% from open : kept n 2198 avg   27.9 bps t  7.56 | dropped n  276 avg   -8.2 bps t -1.14
+    up >= 0.50% from open : kept n 1922 avg   32.5 bps t  8.10 | dropped n  552 avg   -6.2 bps t -1.07
+    up >= 0.75% from open : kept n 1688 avg   33.5 bps t  7.60 | dropped n  786 avg    3.2 bps t  0.66
+    up >= 1.00% from open : kept n 1476 avg   38.1 bps t  7.90 | dropped n  998 avg    2.8 bps t  0.65
+    up >= 1.50% from open : kept n 1104 avg   43.0 bps t  7.15 | dropped n 1370 avg    8.4 bps t  2.29
+    close in top 1/3      : kept n 1759 avg   21.3 bps t  5.29 | dropped n  715 avg   30.1 bps t  4.85
+    up on the day         : kept n 2145 avg   25.4 bps t  6.95 | dropped n  329 avg   13.6 bps t  1.55
+  [clean window, from 2021-04-01]
+    up >= 0.25% from open : kept n 1366 avg   22.5 bps t  5.19 | dropped n  149 avg   -3.8 bps t -0.39
+    up >= 0.50% from open : kept n 1226 avg   25.1 bps t  5.44 | dropped n  289 avg   -2.2 bps t -0.28
+    up >= 0.75% from open : kept n 1100 avg   25.5 bps t  5.09 | dropped n  415 avg    5.1 bps t  0.81
+    up >= 1.00% from open : kept n  978 avg   29.5 bps t  5.41 | dropped n  537 avg    2.4 bps t  0.44
+    up >= 1.50% from open : kept n  737 avg   32.8 bps t  4.88 | dropped n  778 avg    7.7 bps t  1.69
+    close in top 1/3      : kept n 1076 avg   14.5 bps t  3.18 | dropped n  439 avg   33.2 bps t  4.02
+    up on the day         : kept n 1307 avg   21.4 bps t  4.96 | dropped n  208 avg   10.6 bps t  0.95
+
+FULL 10 YEARS
+                              trades win_pct avg_bps t_trade worst_pct  cagr max_dd sharpe expo_pct vs_cur_bps_yr t_vs_cur
+plan                                                                                                                      
+CURRENT plan (top 3 green)      2474    55.8    23.8    7.05      -8.2  23.9  -12.8   2.03       37             -        -
+G1 close in top 1/3 of range    1759    54.2    21.3    5.29      -8.2  14.5   -9.4   1.57       26          -804    -4.50
+G2 up >= 0.5% from open         1922    56.8    32.5    8.10      -8.2  25.6   -9.5   2.37       28          +127    +1.04
+G3 green + up on the day        2145    56.0    25.4    6.95      -8.2  21.9  -10.5   2.02       32          -168    -1.47
+
+CLEAN WINDOW 2021-04-01 -> (earnings dates known for ~all stocks)
+                              trades win_pct avg_bps t_trade worst_pct  cagr max_dd sharpe expo_pct vs_cur_bps_yr t_vs_cur
+plan                                                                                                                      
+CURRENT plan (top 3 green)      1515    53.7    19.9    4.95      -8.2  18.8   -8.8   1.79       35             -        -
+G1 close in top 1/3 of range    1076    51.1    14.5    3.18      -8.2   9.3   -9.4   1.21       25          -857    -3.76
+G2 up >= 0.5% from open         1226    54.5    25.1    5.44      -8.2  19.4   -9.5   2.00       29           +37    +0.28
+G3 green + up on the day        1307    53.6    21.4    4.96      -8.2  17.4  -10.5   1.84       31          -130    -0.89
+
+Columns: avg_bps = average net return per trade (ignores position size) | t_trade = t-stat of the per-trade mean |
+  cagr / max_dd / sharpe = portfolio (3 slots of 1/3, cash when empty) | expo_pct = average capital in use |
+  vs_cur_bps_yr = extra portfolio return per year vs the current plan (bps; 100 = 1%/yr) |
+  t_vs_cur = t-stat of the nightly difference vs the current plan: |t| < 2 is easily noise.
+
+PORTFOLIO RETURN BY YEAR (%)
+Date                           2017   2018   2019   2020   2021   2022   2023   2024   2025   2026
+CURRENT plan (top 3 green)     -1.0   26.6    0.1   93.6   24.7   -1.0    8.0   54.7   18.0   14.6
+G1 close in top 1/3 of range   -0.2   21.7   -0.2   62.8   10.3   -3.8    4.5   30.7   16.0    1.5
+G2 up >= 0.5% from open         0.1   31.6   -0.5  102.8   24.5   -2.1    6.8   60.9   22.8   12.0
+G3 green + up on the day        0.2   26.3    2.6   74.2   21.4   -2.2   12.8   56.9   16.0    6.5
