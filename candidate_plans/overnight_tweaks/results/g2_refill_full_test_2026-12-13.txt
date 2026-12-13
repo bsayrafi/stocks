@@ -1,0 +1,107 @@
+Overnight plans - full test: CURRENT vs G2 vs G2 + refill ranks 4-5 (0.5% and 0.25%)
+===================================================================================
+
+Run 2026-12-13 11:06 | nights 2016-12-12 -> 2026-12-10 | G2 = up >= 0.5% from the open
+Universe: S&P 500 point-in-time (461 members with prices per day on average; 751 different members in the window; membership file up to 2026-08-18, later dates use that list)
+  renamed members mapped: ABC->COR, ADS->BFH, ANTM->ELV, ARNC->HWM, BBT->TFC, BHGE->BKR, BLL->BALL, CBS->PARA, CTL->LUMN, DWDP->DD, FB->META, FBHS->FBIN, FI->FISV, FLT->CPAY, GPS->GAP, HCP->DOC, HFC->DINO, HRS->LHX, JEC->J, KORS->CPRI, LB->BBWI, NLOK->GEN, PEAK->DOC, PKI->RVTY, RE->EG, SYMC->GEN, UTX->RTX, VIAC->PARA, WLTW->WTW
+  members with no prices (119, cannot be traded): AABA, ABMD, AES, AET, AGN, ALTR, ALXN, ANDV, ANSS, ARG, ATVI, AVB, BCR, BK, BRCM, BXLT, CA, CCE, CDAY, CELG, CERN, CHK, CMA, CMCSK, COG, COL, CPGX, CTLT, CTRA, CTXS, CVC, CXO, DAY, DFS, DISCA, DISCK, DISH, DNB, DO, DRE, EA, ENDP, EQR, ESRX, ESV, ETFC, EVHC, FL, FLIR, FRC, FTR, GAS, GGP, GMCR, HAR, HBI, HCBK, HES, HOLX, HOT, IPG, JNPR, JWN, K, KSU, KVUE, LEG, LLL, LLTC, LM, LVLT, MJN, MMC, MNK, MON, MRO, MXIM, MYL, NBL, NLSN, OGN, PBCT, PCP, PDCO, PSKY, PX, PXD, QRVO, RAI, RHT, RTN, SATS, SCG, SEE, SIAL, SIVB, SNI, SRCL, STJ, SWN, TECH, TGNA, TIF, TMK, TSS, TWC, TWTR, TWX, VAR, VIAB, WBA, WBD, WCG, WFM, WRK, WYND, XEC, XL, XLNX
+Earnings: yahoo (full history)
+Decision checks: 15:45 New York prices from Alpaca for 15,077 stock-days (ranks 1-6); the rest use the close
+Stop: 8% replayed on Alpaca extended-hours bars for 4,780 of 4,780 trades (6 triggered); the rest use the next open (-8% - 0.2% if it gaps through)
+Costs: IBKR Pro Tiered fees on real share counts, starting capital 25,000 (unadjusted Alpaca prices)
+
+MAIN RESULT - full period
+                             trades win_pct avg_bps t_trade worst_pct  cagr max_dd sharpe expo_pct vs_cur_bps_yr t_vs_cur
+plan                                                                                                                     
+CURRENT plan (top 3 green)     2779    57.3    20.9    8.15      -8.4  20.5   -9.7   2.14       37             -        -
+G2 up >= 0.5% from open        2087    57.8    25.5    8.10      -8.4  18.7  -10.5   2.16       28          -161    -1.73
+G2 + refill ranks 4-5          3062    56.8    21.8    8.82      -8.4  24.0  -11.3   2.20       41          +294    +2.00
+G2 0.25% + refill ranks 4-5    3481    56.6    20.7    8.97     -13.4  26.1   -9.1   2.25       46          +470    +3.13
+
+FIRST HALF 2016-12-12 -> 2021-12-10
+                             trades win_pct avg_bps t_trade worst_pct  cagr max_dd sharpe expo_pct vs_cur_bps_yr t_vs_cur
+plan                                                                                                                     
+CURRENT plan (top 3 green)     1563    59.1    20.3    7.21      -5.8  22.5   -8.1   2.59       41             -        -
+G2 up >= 0.5% from open        1110    59.6    24.9    6.90      -5.8  19.3   -6.5   2.59       29          -273    -2.18
+G2 + refill ranks 4-5          1628    58.2    21.6    7.73      -5.8  25.3   -7.3   2.73       43          +230    +1.40
+G2 0.25% + refill ranks 4-5    1902    58.0    19.3    7.41     -13.4  26.5   -8.7   2.63       50          +330    +1.88
+
+SECOND HALF 2021-12-13 -> 2026-12-10
+                             trades win_pct avg_bps t_trade worst_pct  cagr max_dd sharpe expo_pct vs_cur_bps_yr t_vs_cur
+plan                                                                                                                     
+CURRENT plan (top 3 green)     1216    54.9    21.6    4.70      -8.4  18.6   -9.7   1.79       32             -        -
+G2 up >= 0.5% from open         977    55.7    26.2    4.91      -8.4  18.1  -10.5   1.87       26           -48    -0.35
+G2 + refill ranks 4-5          1434    55.3    22.1    5.22      -8.4  22.7  -11.3   1.85       38          +357    +1.46
+G2 0.25% + refill ranks 4-5    1579    54.9    22.4    5.60      -8.4  25.7   -9.1   2.00       42          +610    +2.50
+
+ROBUSTNESS (full period, vs the current plan)
+                                            trades win_pct avg_bps t_trade worst_pct  cagr max_dd sharpe expo_pct vs_cur_bps_yr t_vs_cur
+plan                                                                                                                                    
+CURRENT plan (top 3 green)                    2779    57.3    20.9    8.15      -8.4  20.5   -9.7   2.14       37             -        -
+G2 0.75% + refill 4-5                         2657    56.5    22.9    8.38      -8.4  21.6  -12.3   2.11       35           +97    +0.62
+G2 1.0% + refill 4-5                          2302    57.1    26.0    8.60      -8.4  21.3  -10.4   2.19       31           +69    +0.43
+G2 + refill rank 4 only                       2652    57.3    23.3    8.54      -8.4  22.0  -12.1   2.19       35          +125    +1.00
+G2 + refill ranks 4-6                         3389    56.4    21.1    8.90      -8.4  25.9  -11.3   2.23       45          +455    +2.65
+G2 + refill ranks 4-5 (no stop)               3062    56.8    21.4    8.45     -14.2  23.4  -12.9   2.11       41          +252    +1.68
+CURRENT plan (top 3 green) (close checks)     2797    56.6    19.3    7.59      -8.4  18.8   -8.8   2.00       37          -145    -1.93
+G2 up >= 0.5% from open (close checks)        2118    57.2    25.4    8.29      -8.4  18.9   -9.4   2.23       28          -145    -1.34
+G2 + refill ranks 4-5 (close checks)          3103    56.0    21.4    8.77      -8.4  23.9  -11.6   2.23       41          +283    +1.79
+G2 0.25% + refill ranks 4-5 (close checks)    3550    56.4    19.4    8.58     -13.4  24.7  -12.3   2.15       47          +357    +2.24
+  '(close checks)' = same plan judged on the final close instead of 15:45 (what the quick tests did).
+
+THRESHOLD SWEEP - refill ranks 4-5, minimum % above the open (0 = just green)
+           trades  avg_bps  cagr  max_dd  sharpe  vs_cur_bps_yr  t_vs_cur  first_half  second_half years_ahead
+threshold                                                                                                     
+0%           3921    18.81 26.75  -11.54    2.23         523.96      3.60      435.69       612.60       10/11
+0.1%         3760    19.89 27.19  -10.05    2.29         557.03      3.81      395.22       719.49       10/11
+0.2%         3578    20.35 26.45   -9.13    2.27         496.89      3.32      354.36       639.99       10/11
+0.25%        3481    20.68 26.11   -9.14    2.25         469.57      3.13      329.66       610.03       10/11
+0.3%         3409    21.81 27.12   -9.17    2.37         547.95      3.83      485.74       610.41       10/11
+0.4%         3238    21.61 25.25  -10.08    2.25         398.31      2.74      305.99       490.99       11/11
+0.5%         3062    21.81 23.98  -11.33    2.20         293.63      2.00      230.46       357.06        8/11
+0.75%        2657    22.90 21.62  -12.25    2.11          96.66      0.62       18.13       175.50        8/11
+1%           2302    26.04 21.34  -10.36    2.19          68.68      0.43      -20.04       157.76        8/11
+  first_half / second_half = extra return per year vs the current plan in each half (bps);
+  years_ahead = calendar years it beat the current plan. Look for a smooth region of good
+  thresholds, not the single best number.
+
+COSTS - CAGR % (full period)
+                             IBKR tiered  flat 0 bps  flat 2 bps  flat 5 bps  flat 10 bps
+CURRENT plan (top 3 green)          20.5        21.9        19.7        16.4         11.1
+G2 up >= 0.5% from open             18.7        19.8        18.2        15.7         11.8
+G2 + refill ranks 4-5               24.0        25.5        23.0        19.3         13.3
+G2 0.25% + refill ranks 4-5         26.1        27.8        24.9        20.6         13.8
+
+IBKR FEES PER ROUND TRIP (buy MOC + sell OPG, all fees)
+                             trades  avg_fee_usd  avg_fee_bps  first_year_bps  last_year_bps  min_commission_pct  total_fees_usd  approx_prices_pct
+plan                                                                                                                                               
+CURRENT plan (top 3 green)     2779         1.77         0.89            1.78           0.60               60.81        4,920.24               0.00
+G2 up >= 0.5% from open        2087         1.70         0.90            1.99           0.59               62.67        3,537.75               0.00
+G2 + refill ranks 4-5          3062         2.23         0.91            1.91           0.58               52.61        6,826.42               0.00
+G2 0.25% + refill ranks 4-5    3481         2.27         0.91            1.93           0.59               53.29        7,912.26               0.00
+  min_commission_pct = trades under 100 shares, where the USD 0.35 minimum commission applies;
+  fees in bps fall as the account (and so the share count per trade) grows.
+
+RETURN BY YEAR (%)
+      CURRENT plan (top 3 green)  G2 up >= 0.5% from open  G2 + refill ranks 4-5  G2 0.25% + refill ranks 4-5  SPY buy & hold
+Date                                                                                                                         
+2016                         2.1                      2.0                    3.0                          2.2            -0.7
+2017                        16.9                     13.8                   20.5                         19.2            21.7
+2018                        19.3                     18.1                   27.5                         23.2            -4.6
+2019                         6.5                      1.5                    6.3                         10.3            31.2
+2020                        42.8                     41.3                   41.7                         44.0            18.3
+2021                        30.9                     26.7                   33.8                         39.8            28.7
+2022                        -3.2                     -2.5                   -3.0                         -3.3           -18.2
+2023                        11.3                     14.2                   18.5                         16.3            26.2
+2024                        57.4                     53.9                   65.4                         67.9            24.9
+2025                        22.8                     24.3                   32.8                         34.6            17.7
+2026                         8.8                      4.0                    6.0                         19.4             4.0
+Ending value of 25,000: CURRENT plan (top 3 green) 160,795 | G2 up >= 0.5% from open 137,943 | G2 + refill ranks 4-5 213,243 | G2 0.25% + refill ranks 4-5 252,718
+SPY buy & hold: CAGR 13.8% | max DD -33.7% | Sharpe 0.80
+
+G2 + refill: most-traded names (3062 trades): AAPL 598, NVDA 518, AMZN 378, TSLA 340, MSFT 319, META 256, AMD 194, NFLX 70, MU 61, PLTR 46, BAC 45, GOOGL 43, INTC 31, BA 27, AVGO 25
+
+Columns: avg_bps = average net return per trade (ignores size) | t_trade = t-stat of that average |
+  cagr / max_dd / sharpe = portfolio (3 slots of 1/3, cash when empty) | expo_pct = capital in use |
+  vs_cur_bps_yr = extra return per year vs the current plan (100 = 1%/yr) | t_vs_cur = t-stat of the
+  nightly difference vs the current plan (|t| < 2 is easily noise).

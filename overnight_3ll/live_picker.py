@@ -566,7 +566,7 @@ def build_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots, no
 # ----------------------------------------------------------------------------
 # Review (paper trading)
 # ----------------------------------------------------------------------------
-def review(cost_bps, log_path=None, backtest_note="~24 bps before costs (top 3)"):
+def review(cost_bps, log_path=None, backtest_note="~22 bps before costs (top 3, full test 2016-2026)"):
     log_path = log_path or LOG_PATH
     if not os.path.exists(log_path):
         print(f"No log yet ({log_path}). Run the picker on a few evenings first.")

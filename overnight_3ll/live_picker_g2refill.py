@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-live_picker_g2refill.py - evening picks for the overnight G2 + refill plan (ranks 4-5, up 0.5%+ from the open)
+live_picker_g2refill.py - evening picks for the overnight G2 + refill plan (ranks 4-5, up 0.3%+ from the open)
 Run it about 15:30-15:45 New York time (22:30-22:45 Palestine time in winter), from the repo root:
-    python run_overnight_4_5_0.5_picks.py
+    python run_overnight_5stocks_percentAbove.py
 
 Rules (candidate plan: candidate_plans/run_overnight_tweak_g2_combos.py, full test in
 candidate_plans/run_overnight_g2_refill_full_test.py)
@@ -11,7 +11,8 @@ candidate_plans/run_overnight_g2_refill_full_test.py)
      dollar volume (shares traded so far x last price).
   2. Go down ranks 1, 2, 3, 4, 5 and BUY the first 3 that pass every check:
        above its own 200-day SMA | no earnings today or on the next trading day |
-       price at least 0.5% above today's open (G2 - stronger than just green)
+       price at least 0.3% above today's open (stronger than just green; full-test sweep: anything from
+       0% to 0.4% gave about the same result, 0.3% chosen for the smallest drawdowns)
      Ranks 4 and 5 are used only to fill slots left empty by ranks 1-3. Ranks 6+ are never used.
   3. Buy at the close: MOC order, before 15:50 New York. Each = capital / 3; empty slots stay in cash.
   4. Sell everything at the next open: MKT order, time-in-force OPG, before 9:28 New York.
@@ -23,10 +24,11 @@ picking rule differs. Logged separately to overnight_3ll/live_picks_g2refill.csv
 is reports/overnight_g2refill_picks_<date>_<time>.html, so both plans can be paper-traded side by side.
 
 Usage (from the repo root)
-  python run_overnight_4_5_0.5_picks.py                          # tonight's picks
-  python run_overnight_4_5_0.5_picks.py --capital 25000 --notify # ... with share counts, pushed to your phone
-  python run_overnight_4_5_0.5_picks.py --review                 # paper-trading results so far
-  python run_overnight_4_5_0.5_picks.py --min-up 0.75 --max-rank 6   # try other settings (not the tested plan)
+  python run_overnight_5stocks_percentAbove.py                          # tonight's picks
+  python run_overnight_5stocks_percentAbove.py --capital 25000 --notify # ... with share counts, pushed to your phone
+  python run_overnight_5stocks_percentAbove.py --review                 # paper-trading results so far
+  python run_overnight_5stocks_percentAbove.py --min-up 0.25            # the 0.25% version (own log and report)
+  python run_overnight_5stocks_percentAbove.py --min-up 0.25 --review   # ... its paper-trading results
 """
 import argparse
 import datetime as dt
@@ -45,8 +47,15 @@ LABEL = "Overnight G2 + refill picks"
 FILE_PREFIX = "overnight_g2refill_picks"
 SLOTS = 3
 MAX_RANK = 5
-MIN_UP = 0.5          # % above today's open
-BACKTEST_NOTE = "~21 bps after 2 bps costs (G2 + refill, quick test 2021-2026; see the full test)"
+MIN_UP = 0.3          # % above today's open
+BACKTEST_NOTE = "~23 bps before costs (0.3% + refill, full test 2016-2026)"
+NOTES = {(5, 0.25): "~22 bps before costs (0.25% + refill, full test 2016-2026)",
+         (5, 0.5): "~23 bps before costs (0.5% + refill, full test 2016-2026)"}
+
+
+def variant_tag(max_rank, min_up):
+    """'' for the tested settings, else e.g. '_r5_up0.25' - keeps logs and reports of each setting apart."""
+    return "" if (max_rank, min_up) == (MAX_RANK, MIN_UP) else f"_r{max_rank}_up{min_up:g}"
 
 
 def make_picks_g2(hist, live, earnings, today, slots=SLOTS, max_rank=MAX_RANK, min_up=MIN_UP, rank_max_beta=3.0):
@@ -113,9 +122,13 @@ def main():
     a = ap.parse_args()
     if a.capital is None:
         a.capital = float(os.environ.get("OVERNIGHT_CAPITAL", 0) or lp.DEFAULT_CAPITAL)
+    tag = variant_tag(a.max_rank, a.min_up)
+    log_path = LOG_PATH.replace(".csv", f"{tag}.csv")
     if a.review:
-        return lp.review(a.cost_bps, log_path=LOG_PATH, backtest_note=BACKTEST_NOTE)
-    tested = a.max_rank == MAX_RANK and a.min_up == MIN_UP
+        print(f"Paper-trading review: ranks 1-{a.max_rank}, +{a.min_up:g}% from the open ({os.path.basename(log_path)})")
+        note = BACKTEST_NOTE if not tag else NOTES.get((a.max_rank, a.min_up), "not in the full test")
+        return lp.review(a.cost_bps, log_path=log_path, backtest_note=note)
+    tested = not tag
 
     now_ny = dt.datetime.now(lp.NY)
     today = now_ny.date()
@@ -159,7 +172,7 @@ def main():
 
     tbl = lp.add_shares(tbl, a.capital, SLOTS, a.stop_pct)
     source = live.attrs.get("source", "")
-    label = LABEL if tested else f"{LABEL} (ranks 1-{a.max_rank}, +{a.min_up:g}% - NOT the tested settings)"
+    label = LABEL if tested else f"{LABEL} (ranks 1-{a.max_rank}, +{a.min_up:g}% from open)"
     text = lp.format_report(tbl, market_ok, spy, now_ny, source, earn_src, a.capital, SLOTS, label=label)
     extra = [x for x in (refill_note(tbl, SLOTS),
                          f"Up from open: " + ", ".join(f"{t} {r['up_pct']:+.2f}%" for t, r in tbl.iterrows()))
@@ -167,13 +180,13 @@ def main():
     text += "\n" + "\n".join(extra)
     print("\n" + text)
     if not a.no_log:
-        lp.log_run(tbl, now_ny, source, market_ok, log_path=LOG_PATH)
-        print(f"\nLogged to {LOG_PATH}")
+        lp.log_run(tbl, now_ny, source, market_ok, log_path=log_path)
+        print(f"\nLogged to {log_path}")
     html_ok = False
     if not a.no_html:
         try:
             lp.build_html(tbl, market_ok, spy, now_ny, source, earn_src, a.capital, SLOTS, notify_phone=a.notify,
-                          label=label, file_prefix=FILE_PREFIX, rules_html=rules_html(SLOTS, a.max_rank, a.min_up))
+                          label=label, file_prefix=FILE_PREFIX + tag, rules_html=rules_html(SLOTS, a.max_rank, a.min_up))
             html_ok = True
         except Exception as e:
             print(f"HTML report failed ({type(e).__name__}: {e}) - the picks above are still valid")

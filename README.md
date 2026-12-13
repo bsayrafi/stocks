@@ -12,7 +12,7 @@ The scripts you start live right here in the project root:
 | `run_v2_backtest.py` | walk-forward backtest of the v2 setups | by hand |
 | `run_v1_intraday_vwap.py` | v1 screener + intraday VWAP levels | workflow `run_v1_intraday_vwap` |
 | `run_overnight_top_green_picks.py` | evening picks for the overnight top-green plan (~15:30-15:45 New York) | by hand |
-| `run_overnight_4_5_0.5_picks.py` | evening picks for the overnight G2 + refill plan: first 3 of ranks 1-5 that are 0.5%+ above the open (`overnight_3ll/live_picker_g2refill.py`, own log and report) | by hand |
+| `run_overnight_5stocks_percentAbove.py` | evening picks for the overnight G2 + refill plan: first 3 of ranks 1-`MAX_RANK` that are `MIN_UP`% above the open - both set at the top of the file (`overnight_3ll/live_picker_g2refill.py`; each setting has its own log and report) | by hand |
 | `run_macro_scan.py` | sector rotation + macro regime scan | workflow `run_macro_scan` |
 | `shellscripts/run_local.sh` | any script with the API keys from `.env` | by hand |
 | `shellscripts/run_tsm_live_signal.sh` | launchd wrapper | launchd on the Mac |
@@ -30,6 +30,7 @@ Candidate plans, being tested before they become plans, in `candidate_plans/` (r
 | `candidate_plans/run_overnight_tweak_exit.py` | overnight tweak 5: exits testable on daily bars (next close, hold on gap up / gap down) | by hand |
 | `candidate_plans/run_overnight_tweak_sizing.py` | overnight tweak 6: inverse-volatility sizing, capital spread over the night's picks | by hand |
 | `candidate_plans/run_overnight_g2_refill_full_test.py` | full 10-year test of CURRENT vs G2 vs G2 + refill 4-5: point-in-time S&P 500, full earnings history, 15:45 decision prices and the 8% stop replayed on Alpaca extended-hours bars (first run ~1 h, then cached) | by hand |
+| `candidate_plans/run_overnight_market_filter.py` | faster market filters for the overnight plans (SPY velocity / acceleration, 50/100-day averages) vs the 200-day filter, with switch timing per decline | by hand |
 | `candidate_plans/run_overnight_tweak_g2_combos.py` | overnight tweak 7: G2 (up 0.5%+ from open) with refill from ranks 4-5, relative volume, and a trailing-stop exit on 30-min bars (`cache/bt_bars.pkl`) | by hand |
 
 Older plans, kept in `oldplans/` (run them from the project root):

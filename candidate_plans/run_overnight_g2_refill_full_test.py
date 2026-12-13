@@ -20,7 +20,11 @@ What it fixes compared with the quick tests (candidate_plans/overnight_tweaks/)
                   official open. (Alpaca has no 20:00-04:00 overnight session.)
   5. Dividends  : the close -> open return includes a dividend on ex-dates (Yahoo adjusted prices);
                   the dollar-volume ranking uses unadjusted prices.
-  6. Robustness : each half of the period on its own, year by year, costs of 2 / 5 / 10 bps, other
+  6. Costs      : IBKR Pro Tiered fees per trade (overnight_tweaks/ibkr_fees.py): commission per share with the
+                  USD 0.35 minimum, MOC / OPG exchange fees, clearing, pass-through, SEC / FINRA fees, on the real
+                  share count (unadjusted Alpaca prices, whole shares, --capital growing with the account).
+                  --cost-model flat --cost-bps N uses a flat cost instead.
+  7. Robustness : each half of the period on its own, year by year, flat costs of 2 / 5 / 10 bps, other
                   thresholds (0.25%, 0.75%, 1%), refill depth (ranks 4, 4-5, 4-6), no stop, and the same
                   plans with final-close checks, to show how much the 15:45 decision changes.
 
@@ -39,7 +43,8 @@ Stop it any time with Ctrl+C - downloads resume where they stopped.
 
 Usage (from the repo root)
   python candidate_plans/run_overnight_g2_refill_full_test.py
-  python candidate_plans/run_overnight_g2_refill_full_test.py --cost-bps 5
+  python candidate_plans/run_overnight_g2_refill_full_test.py --capital 50000      # fees depend on position size
+  python candidate_plans/run_overnight_g2_refill_full_test.py --cost-model flat --cost-bps 5
   python candidate_plans/run_overnight_g2_refill_full_test.py --no-alpaca     # skip 3 and 4 (daily-bar stop, close checks)
   python candidate_plans/run_overnight_g2_refill_full_test.py --offline       # no downloads at all: today's members
                                                                              #   from cache_3ll_prices.pkl (a quick check)
@@ -80,7 +85,8 @@ ALIASES = {
     "ARNC": ["HWM"], "KORS": ["CPRI"], "WYN": ["WH"], "DPS": ["KDP"], "TSO": ["ANDV"],
 }
 
-PLAN_NAMES = ["CURRENT plan (top 3 green)", "G2 up >= 0.5% from open", "G2 + refill ranks 4-5"]
+PLAN_NAMES = ["CURRENT plan (top 3 green)", "G2 up >= 0.5% from open", "G2 + refill ranks 4-5",
+              "G2 0.25% + refill ranks 4-5"]
 
 
 # ----------------------------------------------------------------------------
@@ -316,6 +322,9 @@ def alpaca_1545(P, max_rank, hdr):
         need = [s for s in syms if s not in have]
         if need:
             todo.append((d, need))
+    if todo and hdr is None:
+        print(f"  {len(todo)} days not cached and no Alpaca keys - those use the close")
+        todo = []
     if todo:
         print(f"Downloading 15:45 prices from Alpaca for {len(todo)} days "
               f"(~{math.ceil(len(todo) / 180)} min on the free plan; cached) ...")
@@ -354,6 +363,9 @@ def alpaca_ah(trades, hdr):
         need = syms if have is None else [s for s in syms if s not in have["daily"] and s not in have.get("none", ())]
         if need:
             todo.append((d, x, need))
+    if todo and hdr is None:
+        print(f"  {len(todo)} nights not cached and no Alpaca keys - those use the daily-bar stop")
+        todo = []
     if todo:
         print(f"Downloading extended-hours bars from Alpaca for {len(todo)} nights "
               f"(~{math.ceil(len(todo) * 2 / 180)} min on the free plan; cached) ...")
@@ -385,11 +397,13 @@ def stop_returns(P, W_all, stop_pct, slip_pct, hdr):
     trades = pd.DataFrame(rows)
     cache = alpaca_ah(trades, hdr)
     recs = ah_exit.prepare(trades, cache)
-    out = {}
+    out, raw = {}, {}
     for r in recs:
         ret, kind = ah_exit.simulate(r, stop=stop_pct / 100, slip=slip_pct / 100)
-        out[(pd.Timestamp(r["date"]), r["ticker"])] = (kind == "early", ret)
-    return out, len(trades)
+        key = (pd.Timestamp(r["date"]), r["ticker"])
+        out[key] = (kind == "early", ret)
+        raw[key] = r["entry"]                         # official close, unadjusted (split-corrected like ah_exit)
+    return out, len(trades), raw
 
 
 # ----------------------------------------------------------------------------
@@ -416,6 +430,45 @@ def run(P, W, R, cost):
     return daily, tr, W.sum(axis=1)
 
 
+def run_ibkr(P, W, R, capital, raw, stopped):
+    """Account simulation with IBKR Tiered fees: each night, weight x equity per stock, whole shares at the
+    unadjusted close (raw), fees on the real share count. Returns (daily, trades, exposure) like run()."""
+    from overnight_tweaks import ibkr_fees as fee
+    W = W.loc[P.start:P.end].fillna(0.0)
+    s = W.stack()
+    s = s[s > 0]
+    Rs = R.stack().reindex(s.index)
+    by_date = {}
+    for (d, t), w in s.items():
+        by_date.setdefault(d, []).append((t, w))
+    eq, daily, recs = float(capital), pd.Series(0.0, index=P.dates), []
+    for d in W.index:
+        if d not in by_date:
+            continue
+        pnl = 0.0
+        for t, w in by_date[d]:
+            r = Rs.get((d, t))
+            if r is None or not np.isfinite(r):
+                continue
+            px = raw.get((d, t))
+            approx = px is None
+            if approx:
+                px = float(P.close.at[d, t])                    # adjusted close: share count approximate
+            sh = math.floor(w * eq / px)
+            if sh <= 0:
+                continue
+            inv = sh * px
+            f = fee.round_trip(sh, px, px * (1 + r), stopped.get((d, t), False))
+            g = inv * r
+            pnl += g - f
+            recs.append(dict(date=d, ticker=t, weight=w, shares=sh, invested=inv, ret=r, fee=f,
+                             net=(g - f) / inv, approx=approx))
+        daily[d] = pnl / eq
+        eq += pnl
+    tr = pd.DataFrame(recs).set_index(["date", "ticker"])
+    return daily, tr, W.sum(axis=1).reindex(P.dates, fill_value=0.0)
+
+
 FMT = {"win_pct": "{:.1f}", "avg_bps": "{:.1f}", "t_trade": "{:.2f}", "worst_pct": "{:.1f}", "cagr": "{:.1f}",
        "max_dd": "{:.1f}", "sharpe": "{:.2f}", "expo_pct": "{:.0f}", "vs_cur_bps_yr": "{:+.0f}",
        "t_vs_cur": "{:+.2f}"}
@@ -434,10 +487,15 @@ def table(rows, first_is_base=True):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--years", type=int, default=10)
-    ap.add_argument("--cost-bps", type=float, default=2.0)
+    ap.add_argument("--cost-model", choices=["ibkr", "flat"], default="ibkr",
+                    help="ibkr = IBKR Pro Tiered fees per trade (default); flat = --cost-bps per round trip")
+    ap.add_argument("--cost-bps", type=float, default=2.0, help="flat cost per round trip (--cost-model flat)")
+    ap.add_argument("--capital", type=float, default=25000.0, help="starting capital for share counts and fees")
     ap.add_argument("--stop-pct", type=float, default=8.0)
     ap.add_argument("--slip", type=float, default=0.20, help="stop slippage in extended hours, %% (default 0.20)")
     ap.add_argument("--g2", type=float, default=0.5, help="G2 threshold, %% above the open (default 0.5)")
+    ap.add_argument("--sweep", default="0,0.1,0.2,0.25,0.3,0.4,0.5,0.75,1.0",
+                    help="thresholds (%% above the open) for the sweep table, all with refill from ranks 4-5")
     ap.add_argument("--no-alpaca", action="store_true", help="close-based checks, daily-bar stop")
     ap.add_argument("--offline", action="store_true", help="no downloads: today's members from cache_3ll_prices.pkl")
     ap.add_argument("--refresh", action="store_true", help="download prices again")
@@ -467,10 +525,10 @@ def main():
     mapped = {s: y for s, y in P.symbol_map.items() if y is not None}
     missing = sorted(s for s, y in P.symbol_map.items() if y is None)
     used_members = P.member.loc[P.start:P.end]
-    lines = [f"Overnight plans - full test: CURRENT vs G2 vs G2 + refill ranks 4-5",
-             "=" * 66, "",
+    lines = [f"Overnight plans - full test: CURRENT vs G2 vs G2 + refill ranks 4-5 (0.5% and 0.25%)",
+             "=" * 83, "",
              f"Run {dt.datetime.now():%Y-%m-%d %H:%M} | nights {P.start:%Y-%m-%d} -> {P.end:%Y-%m-%d} | "
-             f"cost {a.cost_bps:g} bps round trip | G2 = up >= {a.g2:g}% from the open",
+             f"G2 = up >= {a.g2:g}% from the open",
              f"Universe: S&P 500 point-in-time ({used_members.sum(axis=1).mean():.0f} members with prices per day on "
              f"average; {len(members)} different members in the window; membership file up to "
              f"{P.last_snapshot:%Y-%m-%d}, later dates use that list)"
@@ -481,16 +539,20 @@ def main():
 
     # weights (decision-time checks filled in below when Alpaca is used)
     variants = {
-        PLAN_NAMES[0]: (0.0, 3), PLAN_NAMES[1]: (a.g2, 3), PLAN_NAMES[2]: (a.g2, 5),
+        PLAN_NAMES[0]: (0.0, 3), PLAN_NAMES[1]: (a.g2, 3), PLAN_NAMES[2]: (a.g2, 5), PLAN_NAMES[3]: (0.25, 5),
     }
     robust = {
-        "G2 0.25% + refill 4-5": (0.25, 5), "G2 0.75% + refill 4-5": (0.75, 5), "G2 1.0% + refill 4-5": (1.0, 5),
+        "G2 0.75% + refill 4-5": (0.75, 5), "G2 1.0% + refill 4-5": (1.0, 5),
         "G2 + refill rank 4 only": (a.g2, 4), "G2 + refill ranks 4-6": (a.g2, 6),
     }
-    ah, n_trades_ah = None, 0
+    ah, n_trades_ah, raw = None, 0, {}
     if use_alpaca:
         import ah_exit
-        hdr = ah_exit.headers()
+        try:
+            hdr = ah_exit.headers()
+        except SystemExit as e:
+            print(f"  {e} - using cached Alpaca data only")
+            hdr = None
         dec = alpaca_1545(P, 6, hdr)
         n_dec = P.apply_1545(dec)
         lines.append(f"Decision checks: 15:45 New York prices from Alpaca for {n_dec:,} stock-days (ranks 1-6); "
@@ -499,9 +561,12 @@ def main():
         lines.append("Decision checks: the final close (no Alpaca)")
 
     W = {n: plan_weights(P, thr, mr, decision=True) for n, (thr, mr) in {**variants, **robust}.items()}
+    sweep = [float(x) for x in a.sweep.split(",") if x.strip()]
+    Ws = {thr: plan_weights(P, thr, 5, decision=True) for thr in sweep}
     Wc = {n + " (close checks)": plan_weights(P, thr, mr, decision=False) for n, (thr, mr) in variants.items()}
     if use_alpaca and a.stop_pct:
-        ah, n_trades_ah = stop_returns(P, list(W.values()) + list(Wc.values()), a.stop_pct, a.slip, hdr)
+        ah, n_trades_ah, raw = stop_returns(P, list(W.values()) + list(Wc.values()) + list(Ws.values()),
+                                            a.stop_pct, a.slip, hdr)
         hits = sum(1 for h, _ in ah.values() if h)
         lines.append(f"Stop: {a.stop_pct:g}% replayed on Alpaca extended-hours bars for {len(ah):,} of "
                      f"{n_trades_ah:,} trades ({hits} triggered); the rest use the next open (-{a.stop_pct:g}% "
@@ -511,9 +576,18 @@ def main():
     R = returns_matrix(P, a.stop_pct, ah)
     R0 = P.ret                                              # no stop
 
-    res = {n: run(P, w, R, a.cost_bps) for n, w in W.items()}
-    res_c = {n: run(P, w, R, a.cost_bps) for n, w in Wc.items()}
-    res_ns = {PLAN_NAMES[2] + " (no stop)": run(P, W[PLAN_NAMES[2]], R0, a.cost_bps)}
+    stopped = {k: v[0] for k, v in ah.items()} if ah else {}
+    if a.cost_model == "ibkr":
+        go = lambda w, r: run_ibkr(P, w, r, a.capital, raw, stopped)
+        cost_txt = (f"IBKR Pro Tiered fees on real share counts, starting capital {a.capital:,.0f} "
+                    f"({'unadjusted Alpaca prices' if raw else 'ADJUSTED prices - share counts approximate'})")
+    else:
+        go = lambda w, r: run(P, w, r, a.cost_bps)
+        cost_txt = f"flat {a.cost_bps:g} bps per round trip"
+    lines.append(f"Costs: {cost_txt}")
+    res = {n: go(w, R) for n, w in W.items()}
+    res_c = {n: go(w, R) for n, w in Wc.items()}
+    res_ns = {PLAN_NAMES[2] + " (no stop)": go(W[PLAN_NAMES[2]], R0)}
     base = res[PLAN_NAMES[0]][0]
     end = P.end
 
@@ -535,17 +609,54 @@ def main():
     lines += [txt, "  '(close checks)' = same plan judged on the final close instead of 15:45 "
                    "(what the quick tests did).", ""]
 
-    lines += ["COSTS - CAGR % at different round-trip costs (full period)"]
+    # threshold sweep: is the chosen threshold in a stable region or a lucky spike?
+    lines += ["THRESHOLD SWEEP - refill ranks 4-5, minimum % above the open (0 = just green)"]
+    res_s = {thr: go(w, R) for thr, w in Ws.items()}
+    srows = []
+    halves = [(P.start, P.dates[P.dates < mid][-1]), (mid, end)]
+    for thr, (d, tr, ex) in res_s.items():
+        r = E.summarize(f"{thr:g}%", d, tr, ex, base, P.start, end)
+        h = [E.summarize("", d.loc[:s1], tr, ex, base.loc[:s1], s0, s1)["vs_cur_bps_yr"] for s0, s1 in halves]
+        yrs = E.yearly(d.loc[P.start:end]) - E.yearly(base.loc[P.start:end])
+        srows.append(dict(threshold=f"{thr:g}%", trades=r["trades"], avg_bps=r["avg_bps"], cagr=r["cagr"],
+                          max_dd=r["max_dd"], sharpe=r["sharpe"], vs_cur_bps_yr=r["vs_cur_bps_yr"],
+                          t_vs_cur=r["t_vs_cur"], first_half=h[0], second_half=h[1],
+                          years_ahead=f"{int((yrs > 0).sum())}/{len(yrs)}"))
+    st = pd.DataFrame(srows).set_index("threshold")
+    lines += [st.to_string(float_format=lambda v: f"{v:,.2f}"),
+              "  first_half / second_half = extra return per year vs the current plan in each half (bps);",
+              "  years_ahead = calendar years it beat the current plan. Look for a smooth region of good",
+              "  thresholds, not the single best number.", ""]
+
+    lines += ["COSTS - CAGR % (full period)"]
     ct = {}
-    for c in (2, 5, 10):
-        ct[f"{c} bps"] = {n: E.curve(run(P, W[n], R, c)[0].loc[P.start:end])["cagr"] for n in PLAN_NAMES}
+    if a.cost_model == "ibkr":
+        ct["IBKR tiered"] = {n: E.curve(res[n][0].loc[P.start:end])["cagr"] for n in PLAN_NAMES}
+    for c in (0, 2, 5, 10):
+        ct[f"flat {c} bps"] = {n: E.curve(run(P, W[n], R, c)[0].loc[P.start:end])["cagr"] for n in PLAN_NAMES}
     lines += [pd.DataFrame(ct).to_string(float_format=lambda v: f"{v:6.1f}"), ""]
+    if a.cost_model == "ibkr":
+        fr = []
+        for n in PLAN_NAMES:
+            t = res[n][1]
+            yrs = t.index.get_level_values(0).year
+            bps = 1e4 * t["fee"] / t["invested"]
+            fr.append(dict(plan=n, trades=len(t), avg_fee_usd=t["fee"].mean(), avg_fee_bps=bps.mean(),
+                           first_year_bps=bps[yrs == yrs.min()].mean(), last_year_bps=bps[yrs == yrs.max()].mean(),
+                           min_commission_pct=100 * (t["shares"] * 0.0035 < 0.35).mean(),
+                           total_fees_usd=t["fee"].sum(), approx_prices_pct=100 * t["approx"].mean()))
+        lines += ["IBKR FEES PER ROUND TRIP (buy MOC + sell OPG, all fees)",
+                  pd.DataFrame(fr).set_index("plan").to_string(float_format=lambda v: f"{v:,.2f}"),
+                  "  min_commission_pct = trades under 100 shares, where the USD 0.35 minimum commission applies;",
+                  "  fees in bps fall as the account (and so the share count per trade) grows.", ""]
 
     spy_d = P.spy.reindex(P.dates).pct_change().fillna(0).loc[P.start:end]
     yt = pd.DataFrame({n: E.yearly(res[n][0].loc[P.start:end]) for n in PLAN_NAMES})
     yt["SPY buy & hold"] = E.yearly(spy_d)
     sb = E.curve(spy_d)
+    eqs = {n: a.capital * (1 + res[n][0].loc[P.start:end]).prod() for n in PLAN_NAMES}
     lines += ["RETURN BY YEAR (%)", yt.to_string(float_format=lambda v: f"{v:6.1f}"),
+              "Ending value of " + f"{a.capital:,.0f}: " + " | ".join(f"{n} {v:,.0f}" for n, v in eqs.items()),
               f"SPY buy & hold: CAGR {sb['cagr']:.1f}% | max DD {sb['max_dd']:.1f}% | Sharpe {sb['sharpe']:.2f}", ""]
 
     tr = res[PLAN_NAMES[2]][1]
