@@ -345,6 +345,8 @@ def format_report(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots,
     lines.append(f"Data: {source} | earnings: {earn_src}")
     lines.append(f"Market filter: SPY {spy['spy_last']:.2f} vs SMA200 {spy['spy_sma']:.2f} -> "
                  f"{'OK' if market_ok else 'NO TRADES TONIGHT'}")
+    if spy.get("filter_text"):                         # 4-value SPY filter (live_picker_g2refill --spy-band/--bounce-pct)
+        lines.append(spy["filter_text"])
     lines.append("")
     hdr = f"{'#':>2} {'Ticker':6} {'Last':>9} {'Open':>9} {'Day%':>6} {'$Vol':>7} {'SMA200':>9} {'Beta':>5}  Decision"
     lines.append(hdr)
@@ -373,7 +375,9 @@ def format_report(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots,
     return "\n".join(lines)
 
 
-def log_run(tbl, now_ny, source, market_ok, log_path=None):
+def log_run(tbl, now_ny, source, market_ok, log_path=None, extra=None):
+    """extra: optional {column: value} added to every row (e.g. the SPY filter value); only logs that pass
+    it get those columns, so existing logs keep their layout."""
     log_path = log_path or LOG_PATH
     out = tbl.reset_index().rename(columns={"index": "ticker"})
     out.insert(0, "date", now_ny.date().isoformat())
@@ -382,6 +386,9 @@ def log_run(tbl, now_ny, source, market_ok, log_path=None):
     out["source"] = source
     cols = ["date", "run_ts_ny", "rank", "ticker", "last", "open", "volume", "dollar_vol", "day_pct", "sma200",
             "beta", "above_sma", "green", "earnings", "market_ok", "decision", "shares", "stop_price", "source"]
+    for k, v in (extra or {}).items():
+        out[k] = v
+        cols.append(k)
     out = out.reindex(columns=cols)
     if os.path.exists(log_path):
         old = pd.read_csv(log_path)
@@ -438,6 +445,8 @@ def _summary_card_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, s
     mkt = (f"SPY {spy['spy_last']:.2f} vs SMA200 {spy['spy_sma']:.2f} &rarr; "
            + ("<span style='color:#2ecc71'>OK</span>" if market_ok
               else "<span style='color:#e74c3c'>NO TRADES TONIGHT</span>"))
+    if spy.get("filter_text"):
+        mkt += "<br>" + _h.escape(spy["filter_text"])
     return (f'<section class="card"><div class="card-head"><h2>{label} - {now_ny:%a %d %b %Y %H:%M} New York</h2></div>'
             f'<div class="runinfo">Market filter: {mkt}<br>Data: {_h.escape(source)} | earnings: {_h.escape(earn_src)}'
             + (f" | capital {capital:,.0f} / {slots} slots" if capital else "") + "</div>"
@@ -474,6 +483,8 @@ def _summary_lite_html(tbl, market_ok, spy, now_ny, capital, card_id, label="Ove
               + (f" Stop {tbl.attrs.get('stop_pct', 0):g}% below each fill, outside RTH, OCA with the OPG sell."
                  if _stop_line(tbl) else ""))
     mkt = "OK" if market_ok else "NO TRADES TONIGHT"
+    if spy.get("filter_short"):
+        mkt += " | " + _h.escape(spy["filter_short"])
     return (f'<section class="card"><h2>{label} {now_ny:%d %b %H:%M} NY</h2>'
             f'<div style="color:#9aa4b2">SPY {spy["spy_last"]:.2f} vs SMA200 {spy["spy_sma"]:.2f}: {mkt}</div>'
             f'{lines}<p><b>{orders}</b></p>'

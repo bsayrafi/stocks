@@ -1,0 +1,46 @@
+"""Evening picks for the overnight 0.3% + refill plan WITH the 4-value SPY filter (run ~15:30-15:45 New York).
+
+Plan (Bassem_finance project doc: overnight-plan-0.3-refill-spy-hysteresis.md):
+  SPY filter: switch ON when SPY is above its 200-day average, OFF when 1% or more below, unchanged in between.
+    value 1 = ON, SPY above its average          -> trade, beta <= 3 (normal)
+    value 2 = ON, SPY 0-1% below                 -> trade, beta <= 2
+    value 3 = OFF, SPY 0-1.5% below AND at least 2% above its lowest close of the previous 10 days
+              (bounce night, does not change the switch) -> trade, beta <= 2
+    value 0 = anything else                      -> no trades
+  Then rank by dollar volume (beta <= 3), go down ranks 1-5, buy the first 3 that are above their own 200-day
+  average, have no earnings today/next trading day, are at least 0.3% above today's open, and are within
+  tonight's beta limit. MOC buy before 15:50 NY, OPG sell at the next open, 8% stop (OCA with the OPG sell).
+
+Edit the settings below to change the plan. Command-line flags still win, e.g.
+   python run_overnight_5stocks_spyfilter.py --notify
+   python run_overnight_5stocks_spyfilter.py --spy-status      # SPY filter state only (any time, weekends too)
+   python run_overnight_5stocks_spyfilter.py --review          # paper-trading results so far
+Its own log (overnight_3ll/live_picks_g2refill_spyfilter.csv) and HTML report
+(reports/overnight_g2refill_picks_spyfilter_<date>_<time>.html), so it runs side by side with
+run_overnight_5stocks_percentAbove.py (old SPY rule) and run_overnight_top_green_picks.py (current plan).
+Changing any setting gives it a different log name, so results never mix.
+"""
+# ---- plan settings ----------------------------------------------------------
+MIN_UP = 0.3            # buy only if the price is at least this % above today's open (0 = just green)
+MAX_RANK = 5            # refill empty slots from ranks 4..MAX_RANK by dollar volume (3 = no refill)
+CAPITAL = 180000        # trading capital for share counts; None = OVERNIGHT_CAPITAL in .env, else 25,000
+SPY_BAND = 1            # switch stays ON until SPY is this % below its 200-day average (0 = old rule)
+BELOW_BETA_MAX = 2      # beta limit on value-2 and value-3 nights
+BOUNCE_PCT = 2          # bounce night: SPY at least this % above its lowest close of the last BOUNCE_DAYS (0 = off)
+BOUNCE_DAYS = 10
+BOUNCE_MAX_BELOW = 1.5  # bounce night only while SPY is at most this % below its 200-day average
+# -----------------------------------------------------------------------------
+
+import os
+import runpy
+import sys
+
+for flag, value in (("--min-up", MIN_UP), ("--max-rank", MAX_RANK), ("--capital", CAPITAL),
+                    ("--spy-band", SPY_BAND), ("--below-beta", BELOW_BETA_MAX), ("--bounce-pct", BOUNCE_PCT),
+                    ("--bounce-days", BOUNCE_DAYS), ("--bounce-max-below", BOUNCE_MAX_BELOW)):
+    if value is not None and flag not in sys.argv:
+        sys.argv += [flag, str(value)]
+
+runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            "overnight_3ll", "live_picker_g2refill.py"),
+               run_name="__main__")

@@ -1,0 +1,167 @@
+Overnight plans - SPY filter re-entry from 0 straight to 2 (momentum conditions)
+================================================================================
+
+Run 2026-12-20 09:38 | nights 2016-12-12 -> 2026-12-10 | band 1% | beta <= 2 on value-2 nights | IBKR fees, capital 180,000 | stop replayed for 3,842 of 3,895 trades
+
+FILTER BEHAVIOUR
+                            nights_on  value2_nights  reentries_0_to_2  nights_vs_agreed  switches_per_year
+filter                                                                                                     
+SMA200 only (old rule)           2097              0                 0               -32                5.7
+never (agreed plan)              2129             32                 0                 0                3.9
+velocity > 0                     2144             47                 9                15                5.1
+acceleration > 0                 2147             50                11                18                4.7
+velocity > 0 & accel > 0         2141             44                 6                12                4.7
+SPY > SMA50                      2147             50                11                18                5.3
+velocity > 0 & SPY > SMA50       2144             47                 9                15                5.1
+always (plain band)              2167             70                23                38                5.9
+
+CURRENT (top 3 green) - FULL PERIOD (vs the agreed 3-value plan; last column vs the CURRENT plan with SMA200)
+                            trades  win_pct  avg_bps  cagr  max_dd  sharpe  expo_pct  vs_agreed_bps_yr  t_vs_agreed  1st_half  2nd_half years_ahead  vs_CURRENT_bps_yr  ending_value
+plan                                                                                                                                                                                
+SMA200 only (old rule)        2779    57.39    21.09 21.08   -9.74    2.17     36.86            -56.85        -1.70    -50.51    -63.20         2/9               0.00  1,212,938.82
+never (agreed plan)           2799    57.48    21.54 21.77   -8.16    2.22     37.13              0.00          NaN      0.00      0.00         0/0              56.85  1,282,966.08
+velocity > 0                  2808    57.48    21.40 21.69   -8.77    2.21     37.25             -6.74        -0.86     -0.14    -13.37         3/8              50.10  1,274,340.07
+acceleration > 0              2806    57.45    21.52 21.80   -8.14    2.22     37.22              2.70         0.59      2.85      2.56         4/9              59.55  1,286,422.59
+velocity > 0 & accel > 0      2803    57.44    21.50 21.76   -8.14    2.22     37.18             -0.96        -0.35     -2.96      1.06         3/8              55.89  1,281,733.35
+SPY > SMA50                   2809    57.49    21.42 21.72   -8.52    2.21     37.26             -4.08        -0.49     -0.14     -8.04         3/8              52.76  1,277,720.41
+velocity > 0 & SPY > SMA50    2808    57.48    21.40 21.69   -8.77    2.21     37.25             -6.74        -0.86     -0.14    -13.37         3/8              50.10  1,274,340.07
+always (plain band)           2822    57.41    21.40 21.79   -8.76    2.22     37.43              2.24         0.15      1.69      2.80         3/9              59.09  1,285,705.52
+
+CURRENT (top 3 green) - RETURN BY YEAR (%)
+      SMA200 only (old rule)  never (agreed plan)  velocity > 0  acceleration > 0  velocity > 0 & accel > 0  SPY > SMA50  velocity > 0 & SPY > SMA50  always (plain band)
+Date                                                                                                                                                                     
+2016                     2.1                  2.1           2.1               2.1                       2.1          2.1                         2.1                  2.1
+2017                    17.8                 17.8          17.8              17.8                      17.8         17.8                        17.8                 17.8
+2018                    20.3                 22.9          22.9              23.3                      22.9         22.9                        22.9                 23.0
+2019                     7.1                  7.1           6.9               6.9                       6.9          6.9                         6.9                  6.9
+2020                    44.7                 45.3          45.6              45.3                      45.4         45.6                        45.6                 45.6
+2021                    31.7                 31.7          31.7              31.7                      31.7         31.7                        31.7                 31.7
+2022                    -3.2                 -0.2          -0.8              -0.0                      -0.1         -0.6                        -0.8                  0.6
+2023                    11.5                 11.5          11.5              11.5                      11.5         11.5                        11.5                 11.1
+2024                    57.9                 57.9          57.9              57.9                      57.9         57.9                        57.9                 57.9
+2025                    22.9                 22.9          22.9              22.9                      22.9         22.9                        22.9                 22.6
+2026                     8.9                  8.9           8.9               8.9                       8.9          8.9                         8.9                  8.9
+
+0.3% + refill 4-5 - FULL PERIOD (vs the agreed 3-value plan; last column vs the CURRENT plan with SMA200)
+                            trades  win_pct  avg_bps  cagr  max_dd  sharpe  expo_pct  vs_agreed_bps_yr  t_vs_agreed  1st_half  2nd_half years_ahead  vs_CURRENT_bps_yr  ending_value
+plan                                                                                                                                                                                
+SMA200 only (old rule)        3409    56.97    21.94 27.63   -9.19    2.39     45.22            -65.14        -1.83    -67.28    -63.00         1/9             541.18  2,051,061.44
+never (agreed plan)           3431    57.07    22.37 28.46   -9.19    2.44     45.51              0.00          NaN      0.00      0.00         0/0             606.33  2,187,346.41
+velocity > 0                  3446    57.05    22.21 28.37   -9.19    2.43     45.71             -7.26        -0.78      8.73    -23.32         5/8             599.07  2,171,487.06
+acceleration > 0              3449    57.03    22.53 28.88   -9.19    2.46     45.75             33.25         1.37     38.16     28.32         7/9             639.58  2,260,423.00
+velocity > 0 & accel > 0      3442    57.03    22.29 28.45   -9.19    2.44     45.66             -0.50        -0.09      7.62     -8.65         3/8             605.83  2,186,229.32
+SPY > SMA50                   3447    57.06    22.23 28.40   -9.19    2.43     45.72             -4.59        -0.48      8.73    -17.97         4/8             601.74  2,177,275.21
+velocity > 0 & SPY > SMA50    3446    57.05    22.21 28.37   -9.19    2.43     45.71             -7.26        -0.78      8.73    -23.32         5/8             599.07  2,171,487.06
+always (plain band)           3469    56.96    22.38 28.85   -9.19    2.46     46.01             30.46         1.07     34.32     26.59         5/9             636.79  2,253,877.45
+
+0.3% + refill 4-5 - RETURN BY YEAR (%)
+      SMA200 only (old rule)  never (agreed plan)  velocity > 0  acceleration > 0  velocity > 0 & accel > 0  SPY > SMA50  velocity > 0 & SPY > SMA50  always (plain band)
+Date                                                                                                                                                                     
+2016                     2.5                  2.5           2.5               2.5                       2.5          2.5                         2.5                  2.5
+2017                    24.9                 24.9          24.9              24.9                      24.9         24.9                        24.9                 24.9
+2018                    27.1                 29.8          29.8              31.6                      29.8         29.8                        29.8                 31.3
+2019                    10.4                 10.8          11.3              11.3                      11.3         11.3                        11.3                 11.3
+2020                    48.4                 49.6          49.7              49.7                      49.6         49.7                        49.7                 49.8
+2021                    40.5                 40.5          40.5              40.5                      40.5         40.5                        40.5                 40.5
+2022                    -3.3                 -0.4          -1.1              -0.3                      -0.4         -0.8                        -1.1                  0.3
+2023                    18.7                 18.7          18.7              18.7                      18.7         18.7                        18.7                 18.3
+2024                    67.9                 68.0          68.0              68.0                      68.0         68.0                        68.0                 68.0
+2025                    33.3                 33.1          32.4              32.4                      32.4         32.4                        32.4                 32.1
+2026                    18.4                 18.8          18.8              20.9                      18.8         18.8                        18.8                 20.8
+
+TRADES ADDED / DROPPED vs the agreed 3-value plan (net of fees, per trade)
+                                                  added_trades  added_win_pct  added_avg_bps  added_t_stat  added_worst_pct  dropped_trades  dropped_avg_bps
+plan                  filter                                                                                                                                
+CURRENT (top 3 green) SMA200 only (old rule)                 0            NaN            NaN           NaN              NaN               0              NaN
+                      velocity > 0                           9          55.56         -22.49         -0.79            -2.26               0              NaN
+                      acceleration > 0                       7          42.86          13.78          0.61            -0.52               0              NaN
+                      velocity > 0 & accel > 0               4          25.00          -8.90         -0.31            -0.52               0              NaN
+                      SPY > SMA50                           10          60.00         -12.20         -0.44            -2.26               0              NaN
+                      velocity > 0 & SPY > SMA50             9          55.56         -22.49         -0.79            -2.26               0              NaN
+                      always (plain band)                   23          47.83           3.26          0.17            -2.26               0              NaN
+0.3% + refill 4-5     SMA200 only (old rule)                 0            NaN            NaN           NaN              NaN               0              NaN
+                      velocity > 0                          15          53.33         -13.74         -0.66            -2.26               0              NaN
+                      acceleration > 0                      18          50.00          54.28          1.48            -0.98               0              NaN
+                      velocity > 0 & accel > 0              11          45.45          -0.55         -0.03            -0.98               0              NaN
+                      SPY > SMA50                           16          56.25          -7.85         -0.39            -2.26               0              NaN
+                      velocity > 0 & SPY > SMA50            15          53.33         -13.74         -0.66            -2.26               0              NaN
+                      always (plain band)                   38          47.37          23.46          1.10            -2.26               0              NaN
+  added = nights this rule trades and the agreed plan does not (the 0 -> 2 re-entries and the band
+  nights that follow). dropped = the reverse (should be 0: the rules only add nights). Normal trades
+  average about +22 bps.
+
+0.3% + refill 4-5: RE-ENTRY EPISODES (0 -> 2) - start night, nights spent in 2, how it ended, trades, summed net %
+                    filter      start  nights_in_2  ended_in  trades  sum_net_pct
+              velocity > 0 2019-01-31            3 1 (above)       5        +1.25
+              velocity > 0 2020-04-29            1   0 (off)       0        +0.00
+              velocity > 0 2020-05-18            1   0 (off)       2        +0.14
+              velocity > 0 2022-04-13            1   0 (off)       2        -2.14
+              velocity > 0 2022-08-12            2 1 (above)       3        +0.16
+              velocity > 0 2022-11-22            3   0 (off)       0        +0.00
+              velocity > 0 2022-12-12            1 1 (above)       0        +0.00
+              velocity > 0 2025-05-02            2   0 (off)       2        -1.89
+              velocity > 0 2025-05-08            1   0 (off)       1        +0.41
+          acceleration > 0 2018-11-05            2 1 (above)       3        +4.46
+          acceleration > 0 2018-11-15            1 1 (above)       1        -0.20
+          acceleration > 0 2019-01-31            3 1 (above)       5        +1.25
+          acceleration > 0 2020-04-29            1   0 (off)       0        +0.00
+          acceleration > 0 2022-03-17            1 1 (above)       2        +0.25
+          acceleration > 0 2022-08-12            2 1 (above)       3        +0.16
+          acceleration > 0 2022-11-22            3   0 (off)       0        +0.00
+          acceleration > 0 2023-01-11            1 1 (above)       0        +0.00
+          acceleration > 0 2025-05-02            2   0 (off)       2        -1.89
+          acceleration > 0 2025-05-08            1   0 (off)       1        +0.41
+          acceleration > 0 2026-04-07            1 1 (above)       1        +5.32
+  velocity > 0 & accel > 0 2019-01-31            3 1 (above)       5        +1.25
+  velocity > 0 & accel > 0 2020-04-29            1   0 (off)       0        +0.00
+  velocity > 0 & accel > 0 2022-08-12            2 1 (above)       3        +0.16
+  velocity > 0 & accel > 0 2022-11-22            3   0 (off)       0        +0.00
+  velocity > 0 & accel > 0 2025-05-02            2   0 (off)       2        -1.89
+  velocity > 0 & accel > 0 2025-05-08            1   0 (off)       1        +0.41
+               SPY > SMA50 2019-01-31            3 1 (above)       5        +1.25
+               SPY > SMA50 2020-04-29            1   0 (off)       0        +0.00
+               SPY > SMA50 2020-05-18            1   0 (off)       2        +0.14
+               SPY > SMA50 2022-04-13            1   0 (off)       2        -2.14
+               SPY > SMA50 2022-04-19            2   0 (off)       1        +0.80
+               SPY > SMA50 2022-08-12            2 1 (above)       3        +0.16
+               SPY > SMA50 2022-11-22            3   0 (off)       0        +0.00
+               SPY > SMA50 2022-12-12            1 1 (above)       0        +0.00
+               SPY > SMA50 2023-01-11            1 1 (above)       0        +0.00
+               SPY > SMA50 2025-05-02            2   0 (off)       2        -1.89
+               SPY > SMA50 2025-05-08            1   0 (off)       1        +0.41
+velocity > 0 & SPY > SMA50 2019-01-31            3 1 (above)       5        +1.25
+velocity > 0 & SPY > SMA50 2020-04-29            1   0 (off)       0        +0.00
+velocity > 0 & SPY > SMA50 2020-05-18            1   0 (off)       2        +0.14
+velocity > 0 & SPY > SMA50 2022-04-13            1   0 (off)       2        -2.14
+velocity > 0 & SPY > SMA50 2022-08-12            2 1 (above)       3        +0.16
+velocity > 0 & SPY > SMA50 2022-11-22            3   0 (off)       0        +0.00
+velocity > 0 & SPY > SMA50 2022-12-12            1 1 (above)       0        +0.00
+velocity > 0 & SPY > SMA50 2025-05-02            2   0 (off)       2        -1.89
+velocity > 0 & SPY > SMA50 2025-05-08            1   0 (off)       1        +0.41
+       always (plain band) 2018-11-01            4 1 (above)       3        +4.46
+       always (plain band) 2018-11-15            1 1 (above)       1        -0.20
+       always (plain band) 2018-11-28            1 1 (above)       1        -0.72
+       always (plain band) 2019-01-31            3 1 (above)       5        +1.25
+       always (plain band) 2020-04-29            1   0 (off)       0        +0.00
+       always (plain band) 2020-05-18            1   0 (off)       2        +0.14
+       always (plain band) 2022-01-28            1 1 (above)       3        +3.22
+       always (plain band) 2022-03-17            1 1 (above)       2        +0.25
+       always (plain band) 2022-04-13            1   0 (off)       2        -2.14
+       always (plain band) 2022-04-19            2   0 (off)       1        +0.80
+       always (plain band) 2022-08-12            2 1 (above)       3        +0.16
+       always (plain band) 2022-11-22            3   0 (off)       0        +0.00
+       always (plain band) 2022-12-12            1 1 (above)       0        +0.00
+       always (plain band) 2023-01-11            1 1 (above)       0        +0.00
+       always (plain band) 2023-03-14            2 1 (above)       5        -1.27
+       always (plain band) 2023-10-31            1 1 (above)       1        +0.13
+       always (plain band) 2025-03-17            1   0 (off)       0        +0.00
+       always (plain band) 2025-03-19            2   0 (off)       2        -0.67
+       always (plain band) 2025-05-02            2   0 (off)       2        -1.89
+       always (plain band) 2025-05-08            1   0 (off)       1        +0.41
+       always (plain band) 2026-04-01            4 1 (above)       2        +4.27
+       always (plain band) 2026-11-23            1   0 (off)       1        -0.30
+       always (plain band) 2026-11-27            1 1 (above)       1        +1.01
+
+Caution: these conditions are tried on top of a rule that was itself chosen on this history. A re-entry
+rule adds only a handful of nights; trust it only if it helps both plans and both halves, and its added
+trades are clearly positive on their own.

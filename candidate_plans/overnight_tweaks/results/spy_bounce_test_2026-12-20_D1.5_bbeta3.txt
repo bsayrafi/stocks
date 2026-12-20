@@ -1,0 +1,173 @@
+Overnight plans - trading early SPY rebounds below the 200-day average
+========================================================================
+
+Run 2026-12-20 10:13 | nights 2016-12-12 -> 2026-12-10 | base = agreed 3-value filter (1% hysteresis, beta <= 2 below) | bounce nights beta <= 3 | bounce rules while SPY is 0-1.5% below SMA200 and the filter is 0 | IBKR fees, capital 180,000 | stop replayed for 3,837 of 3,910 trades
+
+Nights the agreed filter is 0 with SPY 0-1.5% below its average: 63
+
+BOUNCE NIGHTS (filter 0, rule true, SPY within range)
+                     bounce_nights  episodes
+rule                                        
+agreed 3-value plan              0         0
+bounce 2%                       43        23
+bounce 3%                       34        22
+SMA10 up                        27        16
+3 up days                        7         5
+
+CURRENT (top 3 green) - FULL PERIOD (vs the agreed 3-value plan)
+                     trades  win_pct  avg_bps  cagr  max_dd  sharpe  expo_pct  vs_agreed_bps_yr  t_vs_agreed  1st_half  2nd_half years_ahead  ending_value
+plan                                                                                                                                                      
+agreed 3-value plan    2799    57.48    21.54 21.77   -8.16    2.22     37.13              0.00          NaN      0.00      0.00         0/0  1,282,966.08
+bounce 2%              2834    57.45    21.76 22.31   -8.27    2.24     37.59             45.80         1.01     44.60     47.00         4/9  1,341,557.68
+bounce 2%, max 2       2829    57.37    21.64 22.13   -8.65    2.23     37.52             30.24         0.72     21.57     38.94         4/9  1,321,069.24
+bounce 3%              2831    57.44    21.40 21.88   -8.50    2.21     37.55              9.90         0.28     44.60    -24.94         2/9  1,294,905.23
+bounce 3%, max 2       2826    57.36    21.28 21.69   -8.65    2.20     37.49             -5.80        -0.19     21.57    -33.28         2/9  1,274,954.17
+SMA10 up               2820    57.55    21.88 22.33   -8.14    2.26     37.41             46.86         1.43     44.60     49.13         5/9  1,343,626.97
+SMA10 up, max 2        2816    57.49    21.79 22.19   -8.14    2.25     37.35             34.87         1.22     21.57     48.23         4/9  1,327,822.11
+3 up days              2803    57.51    21.67 21.93   -8.16    2.23     37.18             13.86         0.77     34.29     -6.66         3/7  1,300,609.00
+3 up days, max 2       2802    57.49    21.57 21.81   -8.16    2.22     37.17              3.28         0.40     13.29     -6.77         1/7  1,287,138.87
+
+CURRENT (top 3 green) - RETURN BY YEAR (%) (full-size versions)
+      agreed 3-value plan  bounce 2%  bounce 3%  SMA10 up  3 up days
+Date                                                                
+2016                  2.1        2.1        2.1       2.1        2.1
+2017                 17.8       17.8       17.8      17.8       17.8
+2018                 22.9       23.0       23.0      23.0       22.9
+2019                  7.1        6.9        6.9       6.9        7.1
+2020                 45.3       48.7       48.7      48.7       47.8
+2021                 31.7       31.7       31.7      31.7       31.7
+2022                 -0.2       -0.3       -0.3      -0.0       -0.2
+2023                 11.5       11.5       11.5      11.5       11.5
+2024                 57.9       57.9       57.9      57.9       57.9
+2025                 22.9       25.8       22.7      26.1       22.9
+2026                  8.9        9.0        7.8       8.6        8.6
+
+0.3% + refill 4-5 - FULL PERIOD (vs the agreed 3-value plan)
+                     trades  win_pct  avg_bps  cagr  max_dd  sharpe  expo_pct  vs_agreed_bps_yr  t_vs_agreed  1st_half  2nd_half years_ahead  ending_value
+plan                                                                                                                                                      
+agreed 3-value plan    3431    57.07    22.37 28.46   -9.19    2.44     45.51              0.00          NaN      0.00      0.00         0/0  2,187,346.41
+bounce 2%              3484    57.00    22.61 29.30   -9.91    2.45     46.21             68.01         0.96     84.77     51.20         6/9  2,334,905.83
+bounce 2%, max 2       3479    56.97    22.57 29.19   -9.91    2.44     46.15             59.46         0.86     71.44     47.44         6/9  2,315,397.07
+bounce 3%              3477    56.97    22.27 28.74  -10.89    2.42     46.12             24.23         0.38     78.27    -30.03         5/9  2,236,218.63
+bounce 3%, max 2       3472    56.94    22.23 28.63  -10.89    2.41     46.05             15.00         0.24     63.43    -33.63         5/9  2,216,056.29
+SMA10 up               3462    57.13    22.86 29.50   -9.19    2.50     45.92             81.49         1.92     84.34     78.63         9/9  2,370,394.35
+SMA10 up, max 2        3459    57.10    22.82 29.41   -9.19    2.49     45.88             74.15         1.87     70.51     77.81         7/9  2,353,377.99
+3 up days              3441    57.05    22.53 28.79   -9.19    2.45     45.64             26.28         0.92     42.83      9.66         5/8  2,244,513.28
+3 up days, max 2       3440    57.03    22.48 28.71   -9.19    2.45     45.63             19.71         0.82     30.38      9.00         3/8  2,230,120.04
+
+0.3% + refill 4-5 - RETURN BY YEAR (%) (full-size versions)
+      agreed 3-value plan  bounce 2%  bounce 3%  SMA10 up  3 up days
+Date                                                                
+2016                  2.5        2.5        2.5       2.5        2.5
+2017                 24.9       24.9       24.9      24.9       24.9
+2018                 29.8       31.5       31.4      31.5       29.8
+2019                 10.8       11.3       11.0      11.3       10.9
+2020                 49.6       53.4       53.4      53.4       52.7
+2021                 40.5       40.5       40.5      40.5       40.5
+2022                 -0.4       -0.8       -0.8      -0.3       -0.4
+2023                 18.7       18.7       18.7      18.7       18.7
+2024                 68.0       68.0       68.0      68.0       68.0
+2025                 33.1       36.6       32.7      36.6       32.3
+2026                 18.8       18.9       17.6      20.1       20.1
+
+BOUNCE-NIGHT TRADES ONLY (net of fees, per trade; normal trades average about +22 bps)
+                                        trades  win_pct  avg_bps  median_bps  t_stat  worst_pct  sum_net_pct
+plan                  rule                                                                                  
+CURRENT (top 3 green) bounce 2%             35    54.29    39.11        2.40    1.07      -7.21        13.69
+                      bounce 2%, max 2      30    46.67    30.20      -10.52    0.73      -7.21         9.06
+                      bounce 3%             32    53.12     9.10        1.50    0.30      -7.21         2.91
+                      bounce 3%, max 2      27    44.44    -6.36      -13.30   -0.19      -7.21        -1.72
+                      SMA10 up              21    66.67    66.43       10.74    1.62      -0.97        13.95
+                      SMA10 up, max 2       17    58.82    61.54       10.74    1.27      -0.97        10.46
+                      3 up days              4    75.00   108.70      113.43    1.33      -0.97         4.35
+                      3 up days, max 2       3    66.67    43.43      111.43    0.62      -0.97         1.30
+0.3% + refill 4-5     bounce 2%             53    52.83    38.07        2.40    1.19      -7.32        20.17
+                      bounce 2%, max 2      48    50.00    36.82       -3.07    1.05      -7.32        17.67
+                      bounce 3%             46    50.00    15.33       -3.07    0.49      -7.32         7.05
+                      bounce 3%, max 2      41    46.34    11.09       -7.74    0.32      -7.32         4.55
+                      SMA10 up              31    64.52    78.04       13.62    2.26      -1.05        24.19
+                      SMA10 up, max 2       28    60.71    78.93       21.33    2.08      -1.05        22.10
+                      3 up days             10    50.00    78.18       11.15    1.16      -1.05         7.82
+                      3 up days, max 2       9    44.44    64.84       -6.75    0.88      -1.05         5.84
+
+0.3% + refill 4-5 - EPISODES: bounce 2%
+     start        end  nights  spy_vs_sma200_at_start  trades                         tickers  sum_net_pct
+2018-10-31 2018-11-06       5                   -1.07       4              MSFT MSFT AAPL AMD        +4.67
+2018-11-28 2018-11-28       1                   -0.16       1                            MSFT        -0.72
+2018-12-04 2018-12-04       1                   -1.49       0                                        +0.00
+2019-01-31 2019-02-04       3                   -0.79       5         AMD META NFLX META MSFT        +1.25
+2020-04-29 2020-04-29       1                   -0.96       0                                        +0.00
+2020-05-11 2020-05-11       1                   -1.32       3                  AAPL AMZN MSFT        +1.01
+2020-05-18 2020-05-19       2                   -0.23       5        AAPL AMZN AMZN META NVDA        +6.32
+2022-02-25 2022-02-25       1                   -1.37       3                   AAPL AMD NVDA        -2.45
+2022-03-02 2022-03-02       1                   -1.06       3                   AAPL AMD TSLA        +0.87
+2022-03-17 2022-03-17       1                   -0.88       3                  AAPL NVDA TSLA        +0.34
+2022-08-12 2022-08-15       2                   -0.63       3                  AAPL AAPL TSLA        +0.16
+2022-08-19 2022-08-19       1                   -1.49       0                                        +0.00
+2022-11-11 2022-11-11       1                   -1.46       0                                        +0.00
+2022-11-15 2022-11-15       1                   -1.27       0                                        +0.00
+2022-11-22 2022-11-25       3                   -0.85       0                                        +0.00
+2023-01-10 2023-01-11       2                   -1.34       0                                        +0.00
+2025-03-17 2025-03-17       1                   -0.29       0                                        +0.00
+2025-03-19 2025-03-21       3                   -0.32       5        META PLTR META PLTR META        +0.02
+2025-05-02 2025-05-05       2                   -0.47       2                       META MSFT        -1.89
+2025-05-07 2025-05-09       3                   -1.47       4             PLTR MSFT PLTR TSLA        +9.82
+2026-03-31 2026-04-07       5                   -1.25       8 MU MU SNDK MU SNDK AAPL MU AVGO        -3.24
+2026-11-23 2026-11-23       1                   -0.84       2                       AAPL TSLA        -0.74
+2026-11-27 2026-11-27       1                   -0.07       2                       AMZN TSLA        +4.76
+
+0.3% + refill 4-5 - EPISODES: bounce 3%
+     start        end  nights  spy_vs_sma200_at_start  trades                      tickers  sum_net_pct
+2018-11-01 2018-11-06       4                   -0.23       3                MSFT AAPL AMD        +4.46
+2018-11-28 2018-11-28       1                   -0.16       1                         MSFT        -0.72
+2019-01-31 2019-01-31       1                   -0.79       2                     AMD META        +0.25
+2019-02-04 2019-02-04       1                   -0.07       2                    META MSFT        +0.22
+2020-04-29 2020-04-29       1                   -0.96       0                                     +0.00
+2020-05-11 2020-05-11       1                   -1.32       3               AAPL AMZN MSFT        +1.01
+2020-05-18 2020-05-19       2                   -0.23       5     AAPL AMZN AMZN META NVDA        +6.32
+2022-02-25 2022-02-25       1                   -1.37       3                AAPL AMD NVDA        -2.45
+2022-03-02 2022-03-02       1                   -1.06       3                AAPL AMD TSLA        +0.87
+2022-03-17 2022-03-17       1                   -0.88       3               AAPL NVDA TSLA        +0.34
+2022-08-12 2022-08-15       2                   -0.63       3               AAPL AAPL TSLA        +0.16
+2022-11-11 2022-11-11       1                   -1.46       0                                     +0.00
+2022-11-15 2022-11-15       1                   -1.27       0                                     +0.00
+2022-11-22 2022-11-23       2                   -0.85       0                                     +0.00
+2023-01-10 2023-01-11       2                   -1.34       0                                     +0.00
+2025-03-17 2025-03-17       1                   -0.29       0                                     +0.00
+2025-03-19 2025-03-19       1                   -0.32       2                    META PLTR        -0.89
+2025-05-02 2025-05-05       2                   -0.47       2                    META MSFT        -1.89
+2025-05-07 2025-05-08       2                   -1.47       3               PLTR MSFT PLTR        +1.87
+2026-04-01 2026-04-07       4                   -0.39       7 MU SNDK MU SNDK AAPL MU AVGO        -6.52
+2026-11-23 2026-11-23       1                   -0.84       2                    AAPL TSLA        -0.74
+2026-11-27 2026-11-27       1                   -0.07       2                    AMZN TSLA        +4.76
+
+0.3% + refill 4-5 - EPISODES: SMA10 up
+     start        end  nights  spy_vs_sma200_at_start  trades                  tickers  sum_net_pct
+2018-11-06 2018-11-06       1                   -0.00       2                 AAPL AMD        +4.60
+2018-11-28 2018-11-28       1                   -0.16       1                     MSFT        -0.72
+2018-12-04 2018-12-04       1                   -1.49       0                                 +0.00
+2019-01-31 2019-02-04       3                   -0.79       5  AMD META NFLX META MSFT        +1.25
+2020-04-29 2020-04-29       1                   -0.96       0                                 +0.00
+2020-05-11 2020-05-11       1                   -1.32       3           AAPL AMZN MSFT        +1.01
+2020-05-18 2020-05-19       2                   -0.23       5 AAPL AMZN AMZN META NVDA        +6.32
+2022-03-17 2022-03-17       1                   -0.88       3           AAPL NVDA TSLA        +0.34
+2022-08-12 2022-08-15       2                   -0.63       3           AAPL AAPL TSLA        +0.16
+2022-11-11 2022-11-11       1                   -1.46       0                                 +0.00
+2022-11-15 2022-11-15       1                   -1.27       0                                 +0.00
+2022-11-22 2022-11-25       3                   -0.85       0                                 +0.00
+2023-01-10 2023-01-11       2                   -1.34       0                                 +0.00
+2025-05-02 2025-05-05       2                   -0.47       2                META MSFT        -1.89
+2025-05-07 2025-05-09       3                   -1.47       4      PLTR MSFT PLTR TSLA        +9.82
+2026-04-06 2026-04-07       2                   -0.17       3             AAPL MU AVGO        +3.30
+
+0.3% + refill 4-5 - EPISODES: 3 up days
+     start        end  nights  spy_vs_sma200_at_start  trades        tickers  sum_net_pct
+2018-11-02 2018-11-02       1                   -0.88       0                       +0.00
+2019-02-04 2019-02-04       1                   -0.07       2      META MSFT        +0.22
+2020-05-19 2020-05-19       1                   -1.19       3 AMZN META NVDA        +6.18
+2025-05-02 2025-05-05       2                   -0.47       2      META MSFT        -1.89
+2026-04-06 2026-04-07       2                   -0.17       3   AAPL MU AVGO        +3.30
+
+Caution: several rules and sizes on one history; bounce nights are few. Trust a rule only if it helps
+both plans and both halves, its bounce trades are clearly positive on their own, and the episodes show
+it is not just one or two lucky rebounds.

@@ -1,0 +1,183 @@
+Overnight plans - 'bounce off the low' SPY rule in detail
+==========================================================
+
+Run 2026-12-20 10:04 | nights 2016-12-12 -> 2026-12-10 | base = agreed 3-value filter | bounce nights trade with beta <= 2 | IBKR fees, capital 180,000 | stop replayed for 3,840 of 3,922 trades
+Rule: filter 0, SPY 0-D% below SMA200, SPY 15:45 price >= X% above its lowest close of the previous N days.
+Main setting: X=2%, N=10, D=1.5%
+
+A. PARAMETER GRID - extra return vs the agreed plan (bps/yr; 100 = 1%/yr). Rows N = low window (days),
+   columns X = bounce size (%). Worst drawdown is listed only where it differs from the agreed plan.
+
+0.3% + refill 4-5 | D = 1.5% (SPY at most 1.5% below its average)
+  extra return (bps/yr):
+     X=1.5% X=2% X=2.5%
+N=5     +52  +51    +35
+N=10    +62  +63    +53
+N=15    +54  +55    +44
+  t-stat:
+     X=1.5%  X=2% X=2.5%
+N=5    +1.3  +1.5   +1.2
+N=10   +1.6  +1.8   +1.6
+N=15   +1.3  +1.5   +1.3
+  1st half / 2nd half (bps/yr):
+       X=1.5%     X=2%   X=2.5%
+N=5   +56/+48  +85/+18  +47/+24
+N=10  +56/+69  +85/+41  +85/+20
+N=15  +55/+54  +83/+26   +83/+5
+  worst drawdown changed: none (all -9.2%)
+
+0.3% + refill 4-5 | D = 2% (SPY at most 2% below its average)
+  extra return (bps/yr):
+     X=1.5% X=2% X=2.5%
+N=5     +41  +41    +25
+N=10    +57  +58    +48
+N=15    +49  +50    +39
+  t-stat:
+     X=1.5%  X=2% X=2.5%
+N=5    +1.1  +1.2   +0.8
+N=10   +1.4  +1.6   +1.4
+N=15   +1.2  +1.3   +1.1
+  1st half / 2nd half (bps/yr):
+       X=1.5%     X=2%   X=2.5%
+N=5   +51/+32   +80/+2   +42/+8
+N=10  +51/+63  +80/+36  +80/+15
+N=15  +49/+48  +79/+20   +79/-1
+  worst drawdown changed: none (all -9.2%)
+
+0.3% + refill 4-5 | D = 3% (SPY at most 3% below its average)
+  extra return (bps/yr):
+     X=1.5% X=2% X=2.5%
+N=5     +48  +46    +28
+N=10    +58  +56    +49
+N=15    +48  +48    +41
+  t-stat:
+     X=1.5%  X=2% X=2.5%
+N=5    +1.2  +1.3   +0.9
+N=10   +1.4  +1.5   +1.4
+N=15   +1.1  +1.3   +1.1
+  1st half / 2nd half (bps/yr):
+       X=1.5%     X=2%   X=2.5%
+N=5   +55/+42  +80/+12  +42/+15
+N=10  +43/+74  +67/+46  +73/+25
+N=15  +42/+54  +66/+30   +72/+9
+  worst drawdown changed: none (all -9.2%)
+
+CURRENT (top 3 green) | D = 1.5% (SPY at most 1.5% below its average)
+  extra return (bps/yr):
+     X=1.5% X=2% X=2.5%
+N=5     +19  +21    +19
+N=10    +19  +21    +21
+N=15    +18  +20    +20
+  t-stat:
+     X=1.5%  X=2% X=2.5%
+N=5    +0.7  +1.0   +1.0
+N=10   +0.7  +1.0   +1.0
+N=15   +0.7  +1.0   +1.0
+  1st half / 2nd half (bps/yr):
+       X=1.5%    X=2%  X=2.5%
+N=5   +14/+23  +45/-4  +41/-4
+N=10  +14/+23  +45/-4  +45/-4
+N=15  +14/+22  +45/-5  +45/-5
+  worst drawdown changed: none (all -8.2%)
+
+B. MAIN SETTING (0.3% + refill 4-5, X=2%, N=10, D=1.5%): DROPPING THE BEST / WORST EPISODES
+   23 episodes, 43 bounce nights, 38 bounce trades
+
+                                                                                        dropped  bounce_trades  avg_bps  vs_agreed_bps_yr    t  cagr  max_dd
+version                                                                                                                                                     
+all episodes                                                                                  -             38    49.23             63.07 1.78 29.26   -9.19
+without best 1                                                               2020-05-18 (+6.3%)             33    37.52             41.69 1.45 28.99   -9.19
+without best 2                                           2018-10-31 (+4.7%), 2020-05-18 (+6.3%)             29    26.58             25.25 1.04 28.78   -9.19
+without best 3                       2026-03-31 (+4.3%), 2018-10-31 (+4.7%), 2020-05-18 (+6.3%)             27    12.73             11.00 0.67 28.60   -9.19
+without best 4   2025-03-19 (+2.5%), 2026-03-31 (+4.3%), 2018-10-31 (+4.7%), 2020-05-18 (+6.3%)             24     4.05              2.77 0.22 28.49   -9.19
+without worst 1                                                              2022-02-25 (-2.1%)             36    57.82             70.26 2.02 29.36   -9.19
+without worst 2                                          2022-02-25 (-2.1%), 2025-05-02 (-1.9%)             34    66.78             76.55 2.22 29.44   -9.19
+without worst 3                      2022-02-25 (-2.1%), 2025-05-02 (-1.9%), 2018-11-28 (-0.7%)             33    70.99             78.42 2.28 29.46   -9.19
+
+C. MAIN SETTING: BOUNCE-NIGHT TRADES SPLIT (38 trades; normal trades average about +22 bps)
+
+SPY distance below its 200-day average (%)
+                trades  win_pct  avg_bps  median_bps  t_stat  worst_pct  sum_net_pct
+(-1.51, -1.0]    13.00    76.92    79.45       87.91    2.15      -1.09        10.33
+(-1.0, 0.0001]   25.00    48.00    33.51       -6.75    1.20      -1.05         8.38
+
+Bounce size: SPY above its 10-day low (%)
+      trades  win_pct  avg_bps  median_bps  t_stat  worst_pct  sum_net_pct
+2-3%    4.00    75.00    91.97       49.37    1.18      -0.44         3.68
+3-4%   18.00    61.11    62.48       19.89    1.70      -1.09        11.25
+4-6%   14.00    57.14    40.51        7.12    1.37      -1.05         5.67
+6%+     2.00     0.00   -94.50      -94.50  -31.19      -0.98        -1.89
+
+Night number within the episode
+           trades  win_pct  avg_bps  median_bps  t_stat  worst_pct  sum_net_pct
+1st night   21.00    52.38     0.45        0.61    0.03      -1.09         0.10
+2nd          9.00    66.67    72.44       75.31    1.76      -0.91         6.52
+3rd          3.00    66.67   111.95       29.04    1.10      -0.07         3.36
+4th+         5.00    60.00   174.64      107.23    1.48      -1.05         8.73
+
+Rank (dollar volume)
+                    trades  win_pct  avg_bps  median_bps  t_stat  worst_pct  sum_net_pct
+ranks 1-3            21.00    52.38    21.61        0.61    1.10      -1.09         4.54
+ranks 4-5 (refill)   17.00    64.71    83.34       41.31    1.95      -1.05        14.17
+
+Stock beta
+          trades  win_pct  avg_bps  median_bps  t_stat  worst_pct  sum_net_pct
+<= 1.25    13.00    76.92    42.34       13.62    1.46      -1.01         5.50
+1.25-1.5   18.00    33.33    10.35      -18.01    0.40      -1.09         1.86
+1.5-2       7.00    85.71   161.97       77.34    2.13      -0.13        11.34
+
+SPY on the day at 15:45 (vs yesterday's close)
+                trades  win_pct  avg_bps  median_bps  t_stat  worst_pct  sum_net_pct
+SPY down today    8.00    75.00   175.66      156.82    2.42      -0.91        14.05
+up 0-1%          13.00    61.54    41.62       10.74    1.35      -1.05         5.41
+up 1%+           17.00    47.06    -4.45       -7.74   -0.27      -1.09        -0.76
+
+The stock's own move from today's open (%)
+        trades  win_pct  avg_bps  median_bps  t_stat  worst_pct  sum_net_pct
+0.3-1%   13.00    38.46   -23.16      -24.51   -1.19      -1.09        -3.01
+1-2%     15.00    60.00    92.00       21.18    2.28      -0.35        13.80
+2%+      10.00    80.00    79.18       53.95    1.72      -0.98         7.92
+
+D. MAIN SETTING: EVERY BOUNCE-NIGHT TRADE (%)
+      date ticker  rank  beta  spy_vs_sma200  bounce_pct  spy_today_pct  night  stock_vs_open  net_pct
+2018-10-31   MSFT +5.00 +1.45          -1.07       +2.86          +1.36      1          +1.67    +0.21
+2018-11-05   MSFT +4.00 +1.44          -0.35       +3.59          +0.53      4          +0.97    -0.13
+2018-11-06   AAPL +2.00 +1.13          -0.00       +3.93          +0.31      5          +0.57    +1.07
+2018-11-06    AMD +4.00 +1.59          -0.00       +3.93          +0.31      5          +5.66    +3.52
+2018-11-28   MSFT +3.00 +1.47          -0.16       +4.04          +2.05      1          +2.87    -0.72
+2019-01-31    AMD +5.00 +1.99          -0.79       +3.23          +0.68      1          +5.93    +0.77
+2019-01-31   META +2.00 +1.32          -0.79       +3.23          +0.68      1          +0.91    -0.52
+2019-02-01   NFLX +5.00 +1.85          -0.61       +2.69          -0.00      2          +0.66    +0.78
+2019-02-04   META +4.00 +1.32          -0.07       +3.25          +0.50      3          +1.89    -0.07
+2019-02-04   MSFT +5.00 +1.44          -0.07       +3.25          +0.50      3          +2.38    +0.29
+2020-05-11   AAPL +1.00 +1.16          -1.32       +3.73          +0.31      1          +2.54    +0.88
+2020-05-11   AMZN +2.00 +0.67          -1.32       +3.73          +0.31      1          +1.78    +0.11
+2020-05-11   MSFT +3.00 +1.16          -1.32       +3.73          +0.31      1          +2.28    +0.02
+2020-05-18   AAPL +1.00 +1.14          -0.23       +5.25          +3.52      1          +0.97    +0.01
+2020-05-18   AMZN +2.00 +0.66          -0.23       +5.25          +3.52      1          +1.00    +0.14
+2020-05-19   AMZN +1.00 +0.66          -1.19       +4.24          -0.49      2          +1.58    +1.15
+2020-05-19   META +3.00 +0.99          -1.19       +4.24          -0.49      2          +2.50    +3.05
+2020-05-19   NVDA +4.00 +1.45          -1.19       +4.24          -0.49      2          +1.88    +1.98
+2022-02-25   AAPL +3.00 +1.32          -1.37       +3.55          +2.02      1          +0.68    -1.09
+2022-02-25   MSFT +5.00 +1.23          -1.37       +3.55          +2.02      1          +0.67    -1.01
+2022-03-02   AAPL +3.00 +1.28          -1.06       +3.97          +2.03      1          +1.56    +1.14
+2022-03-02   MSFT +4.00 +1.23          -1.06       +3.97          +2.03      1          +1.45    +0.89
+2022-03-02   TSLA +1.00 +1.82          -1.06       +3.97          +2.03      1          +1.05    -0.13
+2022-03-17   AAPL +2.00 +1.25          -0.88       +5.77          +1.07      1          +1.15    -0.08
+2022-03-17   TSLA +1.00 +1.71          -0.88       +5.77          +1.07      1          +4.97    +0.33
+2022-08-12   AAPL +2.00 +1.26          -0.63       +4.55          +1.58      1          +1.24    -0.35
+2022-08-15   AAPL +2.00 +1.26          -0.07       +5.11          +0.42      2          +0.90    -0.25
+2022-08-15   TSLA +1.00 +1.96          -0.07       +5.11          +0.42      2          +2.94    +0.75
+2025-03-19   META +3.00 +1.30          -0.32       +3.23          +1.46      1          +1.09    -0.23
+2025-03-20   META +3.00 +1.29          -0.94       +2.62          -0.22      2          +0.68    -0.44
+2025-03-21   META +5.00 +1.29          -1.30       +2.29          -0.26      3          +1.80    +3.14
+2025-05-02   META +5.00 +1.35          -0.47      +10.42          +1.61      1          +2.43    -0.98
+2025-05-05   MSFT +5.00 +0.96          -0.98       +9.87          -0.38      2          +0.96    -0.91
+2025-05-08   MSFT +4.00 +0.96          -0.49       +3.83          +1.15      2          +0.52    +0.41
+2026-04-06   AAPL +5.00 +1.27          -0.17       +4.16          +0.37      4          +0.88    -1.05
+2026-04-07   AVGO +5.00 +1.71          -0.44       +3.93          -0.32      5          +1.59    +5.32
+2026-11-23   AAPL +2.00 +0.59          -0.84       +5.00          +5.00      1          +1.03    -0.30
+2026-11-27   AMZN +5.00 +1.26          -0.07       +5.90          +1.93      1          +1.75    +1.01
+
+Caution: a grid on one history always has a best cell. Judge the region, the halves and section B,
+not the single best number.

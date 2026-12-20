@@ -1,18 +1,30 @@
 #!/usr/bin/env python3
 """
-live_picker_g2refill.py - evening picks for the overnight G2 + refill plan (ranks 4-5, up 0.3%+ from the open)
+live_picker_g2refill.py - evening picks for the overnight G2 + refill plan (ranks 4-5, up 0.3%+ from the open),
+optionally with the 4-value SPY filter (1% hysteresis + bounce rule).
 Run it about 15:30-15:45 New York time (22:30-22:45 Palestine time in winter), from the repo root:
-    python run_overnight_5stocks_percentAbove.py
+    python run_overnight_5stocks_percentAbove.py     # 0.3% + refill, SPY above its 200-day average (old filter)
+    python run_overnight_5stocks_spyfilter.py        # 0.3% + refill with the 4-value SPY filter
 
 Rules (candidate plan: candidate_plans/run_overnight_tweak_g2_combos.py, full test in
-candidate_plans/run_overnight_g2_refill_full_test.py)
-  0. Market: SPY above its 200-day SMA (using today's price). Otherwise no trades tonight.
+candidate_plans/run_overnight_g2_refill_full_test.py; SPY filter tests in candidate_plans/run_overnight_spy_*.py;
+full description in the Bassem_finance project doc overnight-plan-0.3-refill-spy-hysteresis.md)
+  0. Market (SPY filter). Default (--spy-band 0, --bounce-pct 0): SPY above its 200-day SMA (using today's
+     price), otherwise no trades tonight.
+     With --spy-band 1 --bounce-pct 2 (the 4-value filter):
+       switch (remembered, worked out from SPY's daily closes): ON when SPY is above its SMA200, OFF when SPY is
+       1% or more below, unchanged in between. Tonight's value:
+         1 = switch ON, SPY above its SMA200          -> trade, beta <= 3 (normal)
+         2 = switch ON, SPY 0-1% below                -> trade, beta <= 2
+         3 = switch OFF, SPY 0-1.5% below AND at least 2% above its lowest close of the previous 10 days
+             (bounce night; does not change the switch) -> trade, beta <= 2
+         0 = anything else                            -> no trades
   1. Leave out stocks whose 1-year beta vs SPY is above 3. Rank the rest of the S&P 500 by today's
      dollar volume (shares traded so far x last price).
   2. Go down ranks 1, 2, 3, 4, 5 and BUY the first 3 that pass every check:
        above its own 200-day SMA | no earnings today or on the next trading day |
-       price at least 0.3% above today's open (stronger than just green; full-test sweep: anything from
-       0% to 0.4% gave about the same result, 0.3% chosen for the smallest drawdowns)
+       price at least 0.3% above today's open | on value-2/3 nights: beta <= 2 (the ranking does not change;
+       a skipped stock keeps its rank and the next rank fills the slot)
      Ranks 4 and 5 are used only to fill slots left empty by ranks 1-3. Ranks 6+ are never used.
   3. Buy at the close: MOC order, before 15:50 New York. Each = capital / 3; empty slots stay in cash.
   4. Sell everything at the next open: MKT order, time-in-force OPG, before 9:28 New York.
@@ -20,15 +32,15 @@ candidate_plans/run_overnight_g2_refill_full_test.py)
      "trigger outside regular trading hours" on, in the same OCA group as the OPG sell.
 
 Same data, earnings checks, HTML report and phone alert as the current plan (live_picker.py); only the
-picking rule differs. Logged separately to overnight_3ll/live_picks_g2refill.csv, and the HTML report
-is reports/overnight_g2refill_picks_<date>_<time>.html, so both plans can be paper-traded side by side.
+picking rule differs. Each setting has its own log (overnight_3ll/live_picks_g2refill<tag>.csv) and HTML
+report (reports/overnight_g2refill_picks<tag>_<date>_<time>.html), so the plans can be paper-traded side by side.
 
 Usage (from the repo root)
   python run_overnight_5stocks_percentAbove.py                          # tonight's picks
   python run_overnight_5stocks_percentAbove.py --capital 25000 --notify # ... with share counts, pushed to your phone
   python run_overnight_5stocks_percentAbove.py --review                 # paper-trading results so far
   python run_overnight_5stocks_percentAbove.py --min-up 0.25            # the 0.25% version (own log and report)
-  python run_overnight_5stocks_percentAbove.py --min-up 0.25 --review   # ... its paper-trading results
+  python run_overnight_5stocks_spyfilter.py --spy-status                # SPY filter state only (any time, weekends too)
 """
 import argparse
 import datetime as dt
@@ -48,34 +60,192 @@ FILE_PREFIX = "overnight_g2refill_picks"
 SLOTS = 3
 MAX_RANK = 5
 MIN_UP = 0.3          # % above today's open
+# SPY filter defaults = the old rule (SPY above its SMA200). The 4-value filter is SPYFILTER_PLAN below.
+SPY_BAND = 0.0        # % below SMA200 the switch tolerates once ON (0 = old rule)
+BELOW_BETA = 2.0      # beta limit on value-2/3 nights
+BOUNCE_PCT = 0.0      # bounce rule: % above the N-day low (0 = off)
+BOUNCE_DAYS = 10
+BOUNCE_MAX_BELOW = 1.5
+SPYFILTER_PLAN = dict(spy_band=1.0, below_beta=2.0, bounce_pct=2.0, bounce_days=10, bounce_max_below=1.5)
 BACKTEST_NOTE = "~23 bps before costs (0.3% + refill, full test 2016-2026)"
+SPYFILTER_NOTE = "~23 bps before costs (0.3% + refill + 4-value SPY filter, backtest 2016-2026)"
 NOTES = {(5, 0.25): "~22 bps before costs (0.25% + refill, full test 2016-2026)",
          (5, 0.5): "~23 bps before costs (0.5% + refill, full test 2016-2026)"}
+FILTER_NAMES = {0: "off", 1: "on", 2: "on, SPY slightly below its average", 3: "bounce night"}
 
 
-def variant_tag(max_rank, min_up):
-    """'' for the tested settings, else e.g. '_r5_up0.25' - keeps logs and reports of each setting apart."""
-    return "" if (max_rank, min_up) == (MAX_RANK, MIN_UP) else f"_r{max_rank}_up{min_up:g}"
+def spy_settings(a):
+    return dict(spy_band=a.spy_band, below_beta=a.below_beta, bounce_pct=a.bounce_pct, bounce_days=a.bounce_days,
+                bounce_max_below=a.bounce_max_below)
 
 
-def make_picks_g2(hist, live, earnings, today, slots=SLOTS, max_rank=MAX_RANK, min_up=MIN_UP, rank_max_beta=3.0):
+def filter_on(sf):
+    """True when the 4-value SPY filter is in use (otherwise the old SPY > SMA200 rule)."""
+    return sf["spy_band"] > 0 or sf["bounce_pct"] > 0
+
+
+def variant_tag(max_rank, min_up, sf=None):
+    """'' for the tested 0.3% + refill settings with the old SPY rule, '_spyfilter' for the agreed 4-value
+    filter, else e.g. '_r5_up0.25' / '_band1_bb2_bounce2-10-1.5' - keeps logs and reports of each setting apart."""
+    tag = "" if (max_rank, min_up) == (MAX_RANK, MIN_UP) else f"_r{max_rank}_up{min_up:g}"
+    if sf and filter_on(sf):
+        if sf == SPYFILTER_PLAN:
+            tag += "_spyfilter"
+        else:
+            tag += (f"_band{sf['spy_band']:g}_bb{sf['below_beta']:g}"
+                    + (f"_bounce{sf['bounce_pct']:g}-{sf['bounce_days']}-{sf['bounce_max_below']:g}"
+                       if sf["bounce_pct"] > 0 else ""))
+    return tag
+
+
+# ----------------------------------------------------------------------------
+# SPY filter
+# ----------------------------------------------------------------------------
+def spy_filter(spy_closes, spy_last, spy_band=SPY_BAND, bounce_pct=BOUNCE_PCT, bounce_days=BOUNCE_DAYS,
+               bounce_max_below=BOUNCE_MAX_BELOW, sma_len=200):
+    """The SPY filter for tonight.
+    spy_closes: SPY daily closes BEFORE today (oldest first); spy_last: SPY's price now.
+    Returns dict(value 0-3, switch_prev, switch_now, dist, sma, low, bounce, known)."""
+    c = pd.Series(spy_closes).dropna().astype(float)
+    if len(c) < sma_len - 1:
+        raise ValueError(f"need at least {sma_len - 1} daily SPY closes, got {len(c)}")
+    lo = -spy_band / 100
+    # switch on each past day, from its own close (SMA200 includes that day's close)
+    ratio = (c / c.rolling(sma_len).mean() - 1).dropna()
+    on, known = False, False
+    for r in ratio.values:
+        if r > 0:
+            on, known = True, True
+        elif r <= lo:
+            on, known = False, True
+        # in between: unchanged (before the first ON/OFF day it counts as OFF)
+    switch_prev = on
+    sma = (c.iloc[-(sma_len - 1):].sum() + spy_last) / sma_len
+    dist = spy_last / sma - 1
+    if dist > 0:
+        switch_now = True
+    elif dist <= lo:
+        switch_now = False
+    else:
+        switch_now = switch_prev
+    low = float(c.iloc[-bounce_days:].min())
+    bounce = spy_last / low - 1
+    if switch_now and dist > 0:
+        value = 1
+    elif switch_now:
+        value = 2
+    elif bounce_pct > 0 and -bounce_max_below / 100 < dist <= 0 and bounce >= bounce_pct / 100 - 1e-12:
+        value = 3
+    else:
+        value = 0
+    return dict(value=value, switch_prev=switch_prev, switch_now=switch_now, dist=dist, sma=sma, low=low,
+                bounce=bounce, known=known or dist > 0 or dist <= lo)
+
+
+def spy_adjusted_closes(today=None):
+    """SPY daily closes adjusted for dividends (Yahoo 'Adj Close'), oldest first, before `today` if given.
+    The backtest's SPY filter used dividend-adjusted prices; on that scale the latest close equals the real
+    price, so tonight's live price compares directly. Returns None if the download fails."""
+    try:
+        import yfinance as yf
+        raw = yf.download("SPY", period="15mo", interval="1d", auto_adjust=False, progress=False)
+        s = raw["Adj Close"].squeeze().dropna().astype(float)
+        s.index = pd.to_datetime(s.index).tz_localize(None)
+        if today is not None:
+            s = s[s.index.date < today]
+        return s if len(s) >= 260 else None
+    except Exception as e:
+        print(f"  SPY adjusted closes failed ({type(e).__name__}: {e}) - using unadjusted closes")
+        return None
+
+
+def filter_texts(f, sf):
+    """(long line for the report, short line for the phone)."""
+    v = f["value"]
+    beta = f"beta <= {sf['below_beta']:g}" if v in (2, 3) else ("beta <= 3 (normal)" if v == 1 else "-")
+    sw = lambda x: "ON" if x else "OFF"
+    long = (f"SPY filter: {v} ({FILTER_NAMES[v]}) -> " + ("NO TRADES" if v == 0 else f"trade, {beta}")
+            + f" | SPY {100 * f['dist']:+.2f}% vs SMA200 | switch {sw(f['switch_prev'])} -> {sw(f['switch_now'])}"
+            + (f" | {100 * f['bounce']:+.2f}% vs {sf['bounce_days']}-day low {f['low']:.2f} "
+               f"(bounce night needs >= +{sf['bounce_pct']:g}% and SPY within {sf['bounce_max_below']:g}% below SMA200)"
+               if sf["bounce_pct"] > 0 else "")
+            + ("" if f["known"] else " | (switch not settled within the price history: counted as OFF)")
+            + ("" if f.get("adjusted", True) else " | WARNING: unadjusted SPY closes used (Yahoo download failed)"))
+    short = f"filter {v} ({FILTER_NAMES[v]})" + (f", {beta}" if v else "")
+    return long, short
+
+
+def spy_status(sf, today):
+    """Print the SPY filter for 'now' from Yahoo daily data (any time, weekends too)."""
+    close = spy_adjusted_closes()
+    if close is None:
+        print("Could not download SPY prices from Yahoo.")
+        return 1
+    last_day = close.index[-1]
+    f = spy_filter(close.iloc[:-1], float(close.iloc[-1]), sf["spy_band"], sf["bounce_pct"], sf["bounce_days"],
+                   sf["bounce_max_below"])
+    long, _ = filter_texts(f, sf)
+    print(f"SPY filter using the close of {last_day:%a %Y-%m-%d} as 'tonight's price' (SPY {close.iloc[-1]:.2f}, "
+          f"SMA200 {f['sma']:.2f}):")
+    print("  " + long)
+    nxt = spy_filter(close, float(close.iloc[-1]), sf["spy_band"], sf["bounce_pct"], sf["bounce_days"],
+                     sf["bounce_max_below"])                       # the next session: today's close becomes history
+    low = nxt["low"]
+    s199 = close.iloc[-199:].sum()
+    above = s199 / 199                         # price p with p > (s199 + p) / 200, i.e. above its own SMA200
+    k = 1 - sf["bounce_max_below"] / 100
+    within = k * s199 / (200 - k)              # price p with p > k x (s199 + p) / 200
+    print(f"Next session: switch starts {'ON' if nxt['switch_prev'] else 'OFF'}. "
+          f"SPY needs to be above {above:.2f} for value 1"
+          + (f", or (switch OFF) above {within:.2f} and at least "
+             f"{low * (1 + sf['bounce_pct'] / 100):.2f} (+{sf['bounce_pct']:g}% above the {sf['bounce_days']}-day low "
+             f"{low:.2f}) for a bounce night" if sf["bounce_pct"] > 0 and not nxt["switch_prev"] else "")
+          + (f", or above {(1 - sf['spy_band'] / 100) * s199 / (200 - (1 - sf['spy_band'] / 100)):.2f} for value 2"
+             if nxt["switch_prev"] and sf["spy_band"] > 0 else "")
+          + ". Run the picker at 15:30-15:45 New York for the real check.")
+
+
+# ----------------------------------------------------------------------------
+# Picks
+# ----------------------------------------------------------------------------
+def make_picks_g2(hist, live, earnings, today, slots=SLOTS, max_rank=MAX_RANK, min_up=MIN_UP, rank_max_beta=3.0,
+                  sf=None, spy_adj=None):
     """The live picker's checks for the top `max_rank`, then: first `slots` names that pass every check,
-    with 'green' replaced by 'at least min_up % above today's open'."""
+    with 'green' replaced by 'at least min_up % above today's open'. sf = SPY filter settings (None = old rule);
+    spy_adj = dividend-adjusted SPY closes before today for the filter (None = hist['SPY'], unadjusted)."""
     market_ok, spy, tbl = lp.make_picks(hist, live, earnings, today, top=max_rank, max_beta=None,
                                         rank_max_beta=rank_max_beta)
+    sf = sf or dict(spy_band=SPY_BAND, below_beta=BELOW_BETA, bounce_pct=BOUNCE_PCT, bounce_days=BOUNCE_DAYS,
+                    bounce_max_below=BOUNCE_MAX_BELOW)
+    beta_cap = None
+    if filter_on(sf):
+        spy_hist = spy_adj if spy_adj is not None else hist["SPY"].dropna()
+        spy_hist = spy_hist[spy_hist.index.date < today]
+        f = spy_filter(spy_hist, spy["spy_last"], sf["spy_band"], sf["bounce_pct"], sf["bounce_days"],
+                       sf["bounce_max_below"])
+        f["adjusted"] = spy_adj is not None
+        market_ok = f["value"] > 0
+        spy["spy_sma"] = f["sma"]                       # the report shows the filter's own SMA200
+        beta_cap = sf["below_beta"] if f["value"] in (2, 3) else None
+        spy["filter"] = f
+        spy["filter_text"], spy["filter_short"] = filter_texts(f, sf)
+        tbl.attrs["spy_filter"] = f
     tbl["up_pct"] = 100 * (tbl["last"] / tbl["open"] - 1)
     tbl["strong"] = tbl["up_pct"] >= min_up
     decisions, n_buy = [], 0
     for t, r in tbl.iterrows():
         why = []
         if not market_ok:
-            why.append("SPY below SMA200")
+            why.append(f"SPY filter 0 (off)" if filter_on(sf) else "SPY below SMA200")
         if not r["above_sma"]:
             why.append("below own SMA200")
         if r["earnings"]:
             why.append(f"earnings {r['earnings']}")
         if not r["strong"]:
             why.append("red candle" if r["up_pct"] <= 0 else f"only {r['up_pct']:+.2f}% from open (< {min_up:g}%)")
+        if market_ok and beta_cap is not None and not (r["beta"] <= beta_cap):
+            why.append("beta unknown" if pd.isna(r["beta"]) else
+                       f"beta {r['beta']:.2f} > {beta_cap:g} (SPY filter {spy['filter']['value']})")
         if why:
             decisions.append("skip: " + ", ".join(why))
         elif n_buy < slots:
@@ -95,10 +265,22 @@ def refill_note(tbl, slots):
     return f"Refill from ranks {slots + 1}-{int(tbl['rank'].max())}: {', '.join(refill)}" if refill else ""
 
 
-def rules_html(slots, max_rank, min_up):
-    return (f"Rules (G2 + refill): leave out stocks with beta &gt; 3, rank the S&amp;P 500 by dollar volume, "
-            f"go down ranks 1-{max_rank} and buy the first {slots} that pass: SPY &gt; SMA200, stock &gt; SMA200, "
-            f"no earnings today or next trading day, price at least {min_up:g}% above today's open. "
+def rules_html(slots, max_rank, min_up, sf=None):
+    if sf and filter_on(sf):
+        mkt = (f"SPY filter: switch ON above SMA200, OFF at {sf['spy_band']:g}%+ below, unchanged in between; "
+               f"value 1 = ON and above (beta &le; 3), 2 = ON and up to {sf['spy_band']:g}% below "
+               f"(beta &le; {sf['below_beta']:g})"
+               + (f", 3 = OFF but SPY within {sf['bounce_max_below']:g}% below SMA200 and at least "
+                  f"{sf['bounce_pct']:g}% above its {sf['bounce_days']}-day low (beta &le; {sf['below_beta']:g})"
+                  if sf["bounce_pct"] > 0 else "")
+               + ", 0 = no trades. ")
+        chk = "stock &gt; SMA200"
+    else:
+        mkt, chk = "", "SPY &gt; SMA200, stock &gt; SMA200"
+    return (f"Rules (G2 + refill): {mkt}Leave out stocks with beta &gt; 3, rank the S&amp;P 500 by dollar volume, "
+            f"go down ranks 1-{max_rank} and buy the first {slots} that pass: {chk}, "
+            f"no earnings today or next trading day, price at least {min_up:g}% above today's open"
+            + (", within tonight's beta limit" if sf and filter_on(sf) else "") + ". "
             f"Ranks {slots + 1}-{max_rank} only fill slots left empty by ranks 1-{slots}.")
 
 
@@ -110,6 +292,16 @@ def main():
                     help=f"deepest rank used to refill (default {MAX_RANK})")
     ap.add_argument("--min-up", type=float, default=MIN_UP,
                     help=f"minimum %% above today's open (default {MIN_UP:g})")
+    ap.add_argument("--spy-band", type=float, default=SPY_BAND,
+                    help="SPY filter: %% below SMA200 the switch tolerates once ON (default 0 = old rule; plan: 1)")
+    ap.add_argument("--below-beta", type=float, default=BELOW_BETA,
+                    help=f"beta limit on SPY-filter value 2/3 nights (default {BELOW_BETA:g})")
+    ap.add_argument("--bounce-pct", type=float, default=BOUNCE_PCT,
+                    help="bounce rule: SPY at least this %% above its N-day low (default 0 = off; plan: 2)")
+    ap.add_argument("--bounce-days", type=int, default=BOUNCE_DAYS, help=f"bounce rule: N (default {BOUNCE_DAYS})")
+    ap.add_argument("--bounce-max-below", type=float, default=BOUNCE_MAX_BELOW,
+                    help=f"bounce rule: SPY at most this %% below SMA200 (default {BOUNCE_MAX_BELOW:g})")
+    ap.add_argument("--spy-status", action="store_true", help="only print the SPY filter state (works any time)")
     ap.add_argument("--rank-max-beta", type=float, default=3.0)
     ap.add_argument("--stop-pct", type=float, default=8.0, help="safety stop below the fill, %% (0 = off)")
     ap.add_argument("--source", choices=["auto", "alpaca", "yahoo"], default="auto")
@@ -122,18 +314,23 @@ def main():
     a = ap.parse_args()
     if a.capital is None:
         a.capital = float(os.environ.get("OVERNIGHT_CAPITAL", 0) or lp.DEFAULT_CAPITAL)
-    tag = variant_tag(a.max_rank, a.min_up)
+    sf = spy_settings(a)
+    tag = variant_tag(a.max_rank, a.min_up, sf)
     log_path = LOG_PATH.replace(".csv", f"{tag}.csv")
+    if a.spy_status:
+        return spy_status(sf, dt.datetime.now(lp.NY).date())
     if a.review:
-        print(f"Paper-trading review: ranks 1-{a.max_rank}, +{a.min_up:g}% from the open ({os.path.basename(log_path)})")
-        note = BACKTEST_NOTE if not tag else NOTES.get((a.max_rank, a.min_up), "not in the full test")
+        print(f"Paper-trading review: ranks 1-{a.max_rank}, +{a.min_up:g}% from the open"
+              + (" + SPY filter" if filter_on(sf) else "") + f" ({os.path.basename(log_path)})")
+        note = (BACKTEST_NOTE if not tag else SPYFILTER_NOTE if tag == "_spyfilter"
+                else NOTES.get((a.max_rank, a.min_up), "not in the full test"))
         return lp.review(a.cost_bps, log_path=log_path, backtest_note=note)
-    tested = not tag
+    tested = tag in ("", "_spyfilter")
 
     now_ny = dt.datetime.now(lp.NY)
     today = now_ny.date()
     if now_ny.weekday() >= 5:
-        print("Weekend - the market is closed.")
+        print("Weekend - the market is closed." + (" (--spy-status shows the SPY filter state)" if filter_on(sf) else ""))
         return
     t = now_ny.time()
     if t < dt.time(9, 30) or t > dt.time(16, 0):
@@ -161,7 +358,8 @@ def main():
     earnings = lp.earnings_finnhub(today, nxt)
     earn_src = "Finnhub" if earnings is not None else "Yahoo only (no FINNHUB_API_KEY)"
     earnings = earnings or {}
-    args = (hist, live, earnings, today, SLOTS, a.max_rank, a.min_up, a.rank_max_beta)
+    spy_adj = spy_adjusted_closes(today) if filter_on(sf) else None
+    args = (hist, live, earnings, today, SLOTS, a.max_rank, a.min_up, a.rank_max_beta, sf, spy_adj)
     market_ok, spy, tbl = make_picks_g2(*args)
     yahoo_earn = lp.earnings_yahoo(list(tbl.index), today, nxt)          # second opinion for the top N
     if yahoo_earn:
@@ -172,7 +370,10 @@ def main():
 
     tbl = lp.add_shares(tbl, a.capital, SLOTS, a.stop_pct)
     source = live.attrs.get("source", "")
-    label = LABEL if tested else f"{LABEL} (ranks 1-{a.max_rank}, +{a.min_up:g}% from open)"
+    base = f"{LABEL} + SPY filter" if filter_on(sf) else LABEL
+    label = base if tested else f"{base} (ranks 1-{a.max_rank}, +{a.min_up:g}% from open)"
+    if filter_on(sf):
+        label += f" [filter {spy['filter']['value']}]"
     text = lp.format_report(tbl, market_ok, spy, now_ny, source, earn_src, a.capital, SLOTS, label=label)
     extra = [x for x in (refill_note(tbl, SLOTS),
                          f"Up from open: " + ", ".join(f"{t} {r['up_pct']:+.2f}%" for t, r in tbl.iterrows()))
@@ -180,19 +381,27 @@ def main():
     text += "\n" + "\n".join(extra)
     print("\n" + text)
     if not a.no_log:
-        lp.log_run(tbl, now_ny, source, market_ok, log_path=log_path)
+        log_extra = None
+        if filter_on(sf):
+            f = spy["filter"]
+            log_extra = dict(spy_filter=f["value"], spy_switch=int(f["switch_now"]), spy_vs_sma200_pct=100 * f["dist"],
+                             spy_vs_low_pct=100 * f["bounce"],
+                             beta_limit=sf["below_beta"] if f["value"] in (2, 3) else a.rank_max_beta)
+        lp.log_run(tbl, now_ny, source, market_ok, log_path=log_path, extra=log_extra)
         print(f"\nLogged to {log_path}")
     html_ok = False
     if not a.no_html:
         try:
             lp.build_html(tbl, market_ok, spy, now_ny, source, earn_src, a.capital, SLOTS, notify_phone=a.notify,
-                          label=label, file_prefix=FILE_PREFIX + tag, rules_html=rules_html(SLOTS, a.max_rank, a.min_up))
+                          label=label, file_prefix=FILE_PREFIX + tag,
+                          rules_html=rules_html(SLOTS, a.max_rank, a.min_up, sf))
             html_ok = True
         except Exception as e:
             print(f"HTML report failed ({type(e).__name__}: {e}) - the picks above are still valid")
     if a.notify and not html_ok:
         buys = tbl[tbl["decision"] == "BUY"]
-        lp.notify(text, f"G2+refill: BUY {', '.join(buys.index)}" if len(buys) else "G2+refill: no buys tonight")
+        name = "G2+refill+SPY" if filter_on(sf) else "G2+refill"
+        lp.notify(text, f"{name}: BUY {', '.join(buys.index)}" if len(buys) else f"{name}: no buys tonight")
 
 
 if __name__ == "__main__":
