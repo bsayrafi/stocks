@@ -24,5 +24,5 @@ if CAPITAL and "--capital" not in sys.argv:
     sys.argv += ["--capital", str(CAPITAL)]
 
 runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                            "overnight_3ll", "live_picker_g2refill.py"),
+                            "overnight_gap", "live_picker_g2refill.py"),
                run_name="__main__")

@@ -6,5 +6,5 @@ import os
 import runpy
 
 runpy.run_path(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                            "overnight_3ll", "backtest_3ll_overnight.py"),
+                            "overnight_gap", "backtest_3ll_overnight.py"),
                run_name="__main__")

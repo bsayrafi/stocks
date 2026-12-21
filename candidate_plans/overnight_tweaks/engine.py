@@ -1,7 +1,7 @@
 """
 engine.py - shared backtest engine for the overnight top-green tweaks (candidate plans).
 
-Every tweak is compared with the CURRENT plan (overnight_3ll/live_picker.py, default --top 3):
+Every tweak is compared with the CURRENT plan (overnight_gap/live_picker.py, default --top 3):
   0. SPY above its 200-day SMA, else no trades that night
   1. drop stocks with 1-year beta vs SPY > 3, one share class per company, rank the S&P 500 by
      dollar volume (volume x close), take the top 3
@@ -10,16 +10,16 @@ Every tweak is compared with the CURRENT plan (overnight_3ll/live_picker.py, def
   3. buy at the close (each = 1/3 of capital), sell at the next open
   4. 8% safety stop (see STOP MODEL)
 
-Same data and definitions as overnight_3ll/backtest_3ll_overnight.py (adjusted Yahoo daily bars
+Same data and definitions as overnight_gap/backtest_3ll_overnight.py (adjusted Yahoo daily bars
 from cache_3ll_prices.pkl, rolling 252-day beta, official close/open fills, flat round-trip cost).
 
 STOP MODEL (daily bars cannot see the after-hours path): if the next open is 8% or more below the
 entry, the trade is counted at -8% minus 0.20% slippage. The real stop can also fire on a dip that
 recovers by the open, which this cannot see, so only the 8% stop is modelled and it is the same for
-every plan. Tighter stops need the minute-bar replay in overnight_3ll/ah_exit.py.
+every plan. Tighter stops need the minute-bar replay in overnight_gap/ah_exit.py.
 
 Earnings (--earnings):
-  yahoo : overnight_3ll/earnings_cache.pkl via backtest_3ll_overnight.earnings_events (about 20 years
+  yahoo : overnight_gap/earnings_cache.pkl via backtest_3ll_overnight.earnings_events (about 20 years
           of dates; downloads once if the cache is missing or older than a week)
   cache : cache/earnings_dates.pkl from enrich_html_v2 (only the last ~25 reports per stock, so it
           covers about 2021 onward; earlier nights cannot be filtered for earnings)
@@ -39,7 +39,7 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-OVN = os.path.join(ROOT, "overnight_3ll")
+OVN = os.path.join(ROOT, "overnight_gap")
 sys.path.insert(0, OVN)
 
 PRICE_CACHE = os.path.join(OVN, "cache_3ll_prices.pkl")

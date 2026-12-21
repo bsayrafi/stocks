@@ -15,7 +15,7 @@ Edit the settings below to change the plan. Command-line flags still win, e.g.
    python run_overnight_5stocks_spyfilter.py --notify
    python run_overnight_5stocks_spyfilter.py --spy-status      # SPY filter state only (any time, weekends too)
    python run_overnight_5stocks_spyfilter.py --review          # paper-trading results so far
-Its own log (overnight_3ll/live_picks_g2refill_spyfilter.csv) and HTML report
+Its own log (overnight_gap/live_picks_g2refill_spyfilter.csv) and HTML report
 (reports/overnight_g2refill_picks_spyfilter_<date>_<time>.html), so it runs side by side with
 run_overnight_5stocks_percentAbove.py (old SPY rule) and run_overnight_top_green_picks.py (current plan).
 Changing any setting gives it a different log name, so results never mix.
@@ -42,5 +42,5 @@ for flag, value in (("--min-up", MIN_UP), ("--max-rank", MAX_RANK), ("--capital"
         sys.argv += [flag, str(value)]
 
 runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                            "overnight_3ll", "live_picker_g2refill.py"),
+                            "overnight_gap", "live_picker_g2refill.py"),
                run_name="__main__")

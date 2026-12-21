@@ -60,10 +60,10 @@ MAX_RANK = 5       # refill from ranks 4..MAX_RANK (3 = no refill)
 CAPITAL = 180000   # None = OVERNIGHT_CAPITAL in .env, else 25,000
 ```
 
-- Code: `overnight_3ll/live_picker_g2refill.py` (reuses `overnight_3ll/live_picker.py` for data,
+- Code: `overnight_gap/live_picker_g2refill.py` (reuses `overnight_gap/live_picker.py` for data,
   earnings, HTML report and ntfy).
 - Live data: Alpaca (keys in `.env`), Yahoo as fallback. Earnings: `FINNHUB_API_KEY` in `.env`.
-- Log: `overnight_3ll/live_picks_g2refill.csv` (other settings get their own log, e.g.
+- Log: `overnight_gap/live_picks_g2refill.csv` (other settings get their own log, e.g.
   `live_picks_g2refill_r5_up0.25.csv`). HTML: `reports/overnight_g2refill_picks_<date>_<time>.html`
   (+ `_lite` phone version).
 - `--review` compares logged picks with the real close -> next open; the full test's expectation is
@@ -239,11 +239,11 @@ Quick tests (`candidate_plans/run_overnight_tweak_*.py`) and follow-ups:
 | File | What |
 |---|---|
 | `run_overnight_5stocks_percentAbove.py` | runner for this plan (settings at the top) |
-| `overnight_3ll/live_picker_g2refill.py` | picking logic for this plan |
-| `run_overnight_top_green_picks.py`, `overnight_3ll/live_picker.py` | the current plan |
+| `overnight_gap/live_picker_g2refill.py` | picking logic for this plan |
+| `run_overnight_top_green_picks.py`, `overnight_gap/live_picker.py` | the current plan |
 | `candidate_plans/run_overnight_g2_refill_full_test.py` | the full 10-year test (caches in `cache/overnight_full_test/`) |
 | `candidate_plans/overnight_tweaks/ibkr_fees.py` | IBKR Tiered fee model |
 | `candidate_plans/overnight_tweaks/results/` | all reports and trade CSVs |
 | `candidate_plans/run_overnight_tweak_*.py`, `run_overnight_tweaks_compare.py` | quick tweak tests |
 | `candidate_plans/run_overnight_market_filter.py` | market-filter test |
-| `overnight_3ll/ah_exit.py` | extended-hours stop replay (Alpaca) |
+| `overnight_gap/ah_exit.py` | extended-hours stop replay (Alpaca) |

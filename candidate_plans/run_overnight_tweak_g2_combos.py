@@ -21,7 +21,7 @@ Combinations tested against the current plan and plain G2:
     Fills: the stop fills at the stop price, or at the bar's open if the bar opened below it; the
     stop is checked against the trail set by EARLIER bars (a bar's own high cannot raise its stop).
     A trailing stop during after-hours / pre-market cannot be tested here (no extended-hours bars);
-    that needs overnight_3ll/ah_exit.py with Alpaca data.
+    that needs overnight_gap/ah_exit.py with Alpaca data.
 
 Run from the repo root:
   python candidate_plans/run_overnight_tweak_g2_combos.py

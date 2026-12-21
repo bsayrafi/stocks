@@ -56,7 +56,7 @@ CONFIG = {
     "RS_TURN_LOOKBACK": 15,       # ... versus this many trading days ago
     "GREEN_DAYS": 3,              # GREEN-3: exactly this many green candles (close > open) in a row ...
     "GREEN_KD_ALL_DAYS": False,   # ... with Stoch RSI %K > %D today (True: on every one of those days)
-    "BETA_WINDOW": 252,           # daily returns used for beta (as overnight_3ll rolling_beta)
+    "BETA_WINDOW": 252,           # daily returns used for beta (as overnight_gap rolling_beta)
     "MAX_BETA": 2,                # keep only stocks with beta below this (None = no beta filter)
     "PUSH_MAX_LINES": 12,         # per section in the phone notification (CSV has all)
 }

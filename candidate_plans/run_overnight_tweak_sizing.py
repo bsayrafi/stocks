@@ -9,7 +9,7 @@ The current plan puts 1/3 of capital in each pick and keeps empty slots in cash.
 Same picks as the current plan.
 
 Stops: only the 8% stop is modelled (on the next open). A tighter stop cannot be judged with daily
-bars - it can fire in after-hours and recover by the open - so test it with overnight_3ll/ah_exit.py.
+bars - it can fire in after-hours and recover by the open - so test it with overnight_gap/ah_exit.py.
 
 Run from the repo root:
   python candidate_plans/run_overnight_tweak_sizing.py

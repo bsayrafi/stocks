@@ -33,7 +33,7 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-for p in (HERE, ROOT, os.path.join(ROOT, "overnight_3ll")):
+for p in (HERE, ROOT, os.path.join(ROOT, "overnight_gap")):
     if p not in sys.path:
         sys.path.insert(0, p)
 from overnight_tweaks import engine as E  # noqa: E402

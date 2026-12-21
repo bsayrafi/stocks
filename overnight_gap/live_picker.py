@@ -34,7 +34,7 @@ Usage (from the repo root)
    reports/overnight_picks_<date>_<time>.html, plus a _lite.html phone version; --no-html skips it)
   .venv/bin/python run_overnight_top_green_picks.py --review                   # paper-trading results so far
 
-Every run is logged to overnight_3ll/live_picks.csv. --review uses the last run of each day,
+Every run is logged to overnight_gap/live_picks.csv. --review uses the last run of each day,
 and compares the logged buys with the official close -> next official open (the real trade),
 so you can check live results against the backtest (~24 bps per trade before costs, top 3).
 """

@@ -12,7 +12,7 @@ The scripts you start live right here in the project root:
 | `run_v2_backtest.py` | walk-forward backtest of the v2 setups | by hand |
 | `run_v1_intraday_vwap.py` | v1 screener + intraday VWAP levels | workflow `run_v1_intraday_vwap` |
 | `run_overnight_top_green_picks.py` | evening picks for the overnight top-green plan (~15:30-15:45 New York) | by hand |
-| `run_overnight_5stocks_percentAbove.py` | evening picks for the overnight G2 + refill plan: first 3 of ranks 1-`MAX_RANK` that are `MIN_UP`% above the open - both set at the top of the file (`overnight_3ll/live_picker_g2refill.py`; each setting has its own log and report) | by hand |
+| `run_overnight_5stocks_percentAbove.py` | evening picks for the overnight G2 + refill plan: first 3 of ranks 1-`MAX_RANK` that are `MIN_UP`% above the open - both set at the top of the file (`overnight_gap/live_picker_g2refill.py`; each setting has its own log and report) | by hand |
 | `run_macro_scan.py` | sector rotation + macro regime scan | workflow `run_macro_scan` |
 | `shellscripts/run_local.sh` | any script with the API keys from `.env` | by hand |
 | `shellscripts/run_tsm_live_signal.sh` | launchd wrapper | launchd on the Mac |
@@ -67,8 +67,8 @@ Data folders stay at the root and are created on demand: `data/`, `cache/`, `mod
 | `fvg/` | Hourly Fair Value Gap ML pipeline: dataset, model, live signal (workflow `run_fvg_signal`), fill analyses. `rule_backtest/` = older rule-based FVG backtester |
 | `trend_tsm/` | Hourly trend model and live signal (launchd `com.bassem.tsm-live-signal`, 07:00) |
 | `macro/` | Sector rotation and macro regime |
-| `overnight_3ll/` | Overnight plan: buy at the close after 3 lower lows, sell at the open; backtest, live picker, event calendar, after-hours exit replay (`ah_exit`) |
-| `overnight_hhr/` | Overnight backtest: two higher highs, then a red candle (uses `overnight_3ll/`) |
+| `overnight_gap/` | Overnight plan: buy at the close after 3 lower lows, sell at the open; backtest, live picker, event calendar, after-hours exit replay (`ah_exit`) |
+| `overnight_hhr/` | Overnight backtest: two higher highs, then a red candle (uses `overnight_gap/`) |
 | `leaders/` | 3-4 day streak alert (launchd `com.bassem.streak-alert`) |
 | `candidate_plans/` | Ideas under test, not yet plans (see above) |
 | `oldplans/` | Runners of older plans (see above) |

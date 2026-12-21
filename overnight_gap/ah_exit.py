@@ -19,14 +19,14 @@ minus --slip (default 0.20%) for thin extended-hours trading. No trigger -> sell
 Prices are raw (not adjusted), from Alpaca daily bars: entry = official close of day t,
 normal exit = official open of day t+1.
 
-Input : overnight_3ll/trades_topdvol_overnight.csv from the last backtest run
+Input : overnight_gap/trades_topdvol_overnight.csv from the last backtest run
         (the plan = rows with above_sma and spy_above_sma True)
-Cache : overnight_3ll/ah_bars_cache.pkl (first run downloads ~1,600 nights; reruns are instant)
+Cache : overnight_gap/ah_bars_cache.pkl (first run downloads ~1,600 nights; reruns are instant)
 Keys  : APCA_API_KEY_ID / APCA_API_SECRET_KEY from the repo's .env (free plan is fine: history only)
 
 Usage (repo root)
-  .venv/bin/python overnight_3ll/ah_exit.py
-  .venv/bin/python overnight_3ll/ah_exit.py --slip 0.3 --cost-bps 2
+  .venv/bin/python overnight_gap/ah_exit.py
+  .venv/bin/python overnight_gap/ah_exit.py --slip 0.3 --cost-bps 2
 """
 import argparse
 import math

@@ -16,7 +16,7 @@ Both plans: CURRENT (top 3 green, no refill) and 0.3% + refill ranks 4-5 (the ne
 Same data and machinery as candidate_plans/run_overnight_g2_refill_full_test.py:
   point-in-time S&P 500, full Yahoo earnings history, 15:45 Alpaca decision prices, 8% stop replayed
   on Alpaca extended-hours bars, IBKR Tiered fees on real share counts.
-Uses the full test's caches (cache/overnight_full_test/, overnight_3ll/earnings_cache.pkl) so the
+Uses the full test's caches (cache/overnight_full_test/, overnight_gap/earnings_cache.pkl) so the
 numbers for B = 0 match the full test. Nights that only the wider bands trade were not traded by the
 full test, so their extended-hours bars are downloaded from Alpaca on the first run (keys in .env;
 a few minutes, cached afterwards). Without keys those few trades use the daily-bar stop.
@@ -43,7 +43,7 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-for p in (HERE, ROOT, os.path.join(ROOT, "overnight_3ll")):
+for p in (HERE, ROOT, os.path.join(ROOT, "overnight_gap")):
     if p not in sys.path:
         sys.path.insert(0, p)
 from overnight_tweaks import engine as E  # noqa: E402

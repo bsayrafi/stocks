@@ -6,5 +6,5 @@ import os
 import runpy
 
 runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                            "overnight_3ll", "live_picker.py"),
+                            "overnight_gap", "live_picker.py"),
                run_name="__main__")

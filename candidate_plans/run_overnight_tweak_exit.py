@@ -9,7 +9,7 @@ Same picks as the current plan. Stop while held into the day: if the low touches
 the trade counts at -8.2% (the same stop model as the open).
 
 Not testable here: selling in after-hours / pre-market, or at 10:00 - those need minute bars. Use
-overnight_3ll/ah_exit.py (Alpaca extended-hours replay) for the after-hours exits.
+overnight_gap/ah_exit.py (Alpaca extended-hours replay) for the after-hours exits.
 
 Run from the repo root:
   python candidate_plans/run_overnight_tweak_exit.py

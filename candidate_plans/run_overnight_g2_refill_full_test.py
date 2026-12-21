@@ -8,14 +8,14 @@ What it fixes compared with the quick tests (candidate_plans/overnight_tweaks/)
                   common/survivorship_free_universe.py), not today's members. Renamed companies are
                   mapped to their current Yahoo symbol (FB -> META, ANTM -> ELV, ...). Members with no
                   Yahoo prices left (delisted/acquired) are listed in the report.
-  2. Earnings   : full Yahoo earnings history (about 20 years per stock, overnight_3ll/earnings_cache.pkl),
+  2. Earnings   : full Yahoo earnings history (about 20 years per stock, overnight_gap/earnings_cache.pkl),
                   so every night is filtered, not only 2021 onward.
   3. Decision   : the checks use the price at 15:45 New York (Alpaca 1-minute bars), as the live picker
                   sees it, not the final close: green / up 0.5% from the open, own SMA200, SPY SMA200.
                   The trade still fills at the official close (MOC) and sells at the official open.
                   The ranking uses the full day's dollar volume (the top 5 rarely change in the last 15 min).
   4. Stop       : the 8% safety stop is replayed on Alpaca extended-hours minute bars (after-hours on day t
-                  16:00-20:00, pre-market 04:00-09:30 on day t+1), with overnight_3ll/ah_exit.py's rules:
+                  16:00-20:00, pre-market 04:00-09:30 on day t+1), with overnight_gap/ah_exit.py's rules:
                   fills at the stop or at the bar's open if it gapped below, minus --slip. No trigger -> the
                   official open. (Alpaca has no 20:00-04:00 overnight session.)
   5. Dividends  : the close -> open return includes a dividend on ex-dates (Yahoo adjusted prices);
@@ -38,7 +38,7 @@ Still not fixed (say it when you read the numbers)
 Needs internet (Yahoo, GitHub, Alpaca) and the Alpaca keys in .env (APCA_API_KEY_ID / APCA_API_SECRET_KEY;
 the free plan is fine - history only). First run: Yahoo prices ~5 min, earnings dates ~15-25 min,
 Alpaca ~5,500 requests ~30 min (200/min on the free plan). Everything is cached in
-cache/overnight_full_test/ and overnight_3ll/earnings_cache.pkl; reruns take about a minute.
+cache/overnight_full_test/ and overnight_gap/earnings_cache.pkl; reruns take about a minute.
 Stop it any time with Ctrl+C - downloads resume where they stopped.
 
 Usage (from the repo root)
@@ -62,7 +62,7 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-for p in (HERE, ROOT, os.path.join(ROOT, "overnight_3ll")):
+for p in (HERE, ROOT, os.path.join(ROOT, "overnight_gap")):
     if p not in sys.path:
         sys.path.insert(0, p)
 from overnight_tweaks import engine as E  # noqa: E402

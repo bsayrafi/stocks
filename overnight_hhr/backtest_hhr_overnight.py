@@ -19,7 +19,7 @@ Risk controls (on by default)
     (default: highest dollar volume = the most liquid fills at the close and open).
   - --max-per-sector N: at most N positions in one GICS sector on the same night.
   - 8% stop in after-hours / pre-market: --ah-stop 8 replays the plan's trades on Alpaca 1-minute
-    bars (same engine as overnight_3ll/ah_exit.py, own cache in this folder). The daily tables
+    bars (same engine as overnight_gap/ah_exit.py, own cache in this folder). The daily tables
     always sell at the official open.
 
 Rows (every HHR row has the risk controls above)
@@ -60,7 +60,7 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-B3_DIR = os.path.join(ROOT, "overnight_3ll")
+B3_DIR = os.path.join(ROOT, "overnight_gap")
 sys.path.insert(0, B3_DIR)
 import backtest_3ll_overnight as b3          # noqa: E402  (data, earnings, beta, stats)
 
@@ -83,10 +83,10 @@ PLANS = {   # --plan key: variant row name
 # Data
 # ----------------------------------------------------------------------------
 def load_prices(tickers, years, refresh=False):
-    """Prices from this folder's cache, else overnight_3ll's cache (read only), else Yahoo.
-    overnight_3ll's cache is never written from here."""
+    """Prices from this folder's cache, else overnight_gap's cache (read only), else Yahoo.
+    overnight_gap's cache is never written from here."""
     if not refresh:
-        for path, label in ((OWN_CACHE, "own"), (B3_CACHE, "overnight_3ll")):
+        for path, label in ((OWN_CACHE, "own"), (B3_CACHE, "overnight_gap")):
             if os.path.exists(path):
                 c = pd.read_pickle(path)
                 if c.get("years") == years and "SPY" in c["data"]:
@@ -211,8 +211,8 @@ def curve(picked, all_dates, slots):
 # After-hours / pre-market stop replay (Alpaca minute bars)
 # ----------------------------------------------------------------------------
 def ah_replay(picked, stop_pct, slots, cost_bps, slip_pct, no_download):
-    import ah_exit as ah                       # lives in overnight_3ll/
-    ah.CACHE = os.path.join(HERE, "ah_bars_cache_hhr.pkl")   # own cache: never touches overnight_3ll's
+    import ah_exit as ah                       # lives in overnight_gap/
+    ah.CACHE = os.path.join(HERE, "ah_bars_cache_hhr.pkl")   # own cache: never touches overnight_gap's
     plan = picked[["date", "exit_date", "ticker"]].copy()
     print(f"\nAFTER-HOURS / PRE-MARKET STOP REPLAY - {len(plan)} trades on {plan['date'].nunique()} nights")
     cache = ah.load_cache()

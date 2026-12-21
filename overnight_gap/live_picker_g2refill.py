@@ -32,7 +32,7 @@ full description in the Bassem_finance project doc overnight-plan-0.3-refill-spy
      "trigger outside regular trading hours" on, in the same OCA group as the OPG sell.
 
 Same data, earnings checks, HTML report and phone alert as the current plan (live_picker.py); only the
-picking rule differs. Each setting has its own log (overnight_3ll/live_picks_g2refill<tag>.csv) and HTML
+picking rule differs. Each setting has its own log (overnight_gap/live_picks_g2refill<tag>.csv) and HTML
 report (reports/overnight_g2refill_picks<tag>_<date>_<time>.html), so the plans can be paper-traded side by side.
 
 Usage (from the repo root)
