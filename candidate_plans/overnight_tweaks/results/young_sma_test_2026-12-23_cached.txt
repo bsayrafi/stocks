@@ -1,0 +1,16 @@
+Overnight plans - young stocks: 'average so far' instead of failing the 200-day check
+========================================================================
+
+Run 2026-12-23 21:55 | nights 2016-12-12 -> 2026-12-10 | min days 60 | IBKR fees, capital 180,000 | CACHED DATA ONLY
+
+                                                                               trades  win_pct  avg_bps  cagr  max_dd  sharpe  vs_strict_bps_yr   t  young_trades  young_avg_bps  young_worst
+plan                                                                                                                                                                                         
+0.3% + refill | S&P 500 | strict 200-day                                         3409    56.97    21.94 27.63   -9.19    2.39               NaN NaN           NaN            NaN          NaN
+0.3% + refill + SPY filter | S&P 500 | strict 200-day                            3469    57.08    22.66 29.26   -9.19    2.49               NaN NaN           NaN            NaN          NaN
+0.3% + refill | S&P 500 | average so far (60+ days)                              3409    56.97    21.94 27.63   -9.19    2.39              0.00 NaN          0.00            NaN          NaN
+0.3% + refill + SPY filter | S&P 500 | average so far (60+ days)                 3469    57.08    22.66 29.26   -9.19    2.49              0.00 NaN          0.00            NaN          NaN
+0.3% + refill | S&P 500 + Nasdaq-100 | strict 200-day                            3427    57.37    25.58 33.10   -9.19    2.55               NaN NaN           NaN            NaN          NaN
+0.3% + refill + SPY filter | S&P 500 + Nasdaq-100 | strict 200-day               3488    57.43    26.25 34.84   -9.19    2.64               NaN NaN           NaN            NaN          NaN
+0.3% + refill | S&P 500 + Nasdaq-100 | average so far (60+ days)                 3427    57.37    25.58 33.10   -9.19    2.55              0.00 NaN          0.00            NaN          NaN
+0.3% + refill + SPY filter | S&P 500 + Nasdaq-100 | average so far (60+ days)    3488    57.43    26.25 34.84   -9.19    2.64              0.00 NaN          0.00            NaN          NaN
+

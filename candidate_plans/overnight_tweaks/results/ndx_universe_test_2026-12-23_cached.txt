@@ -1,0 +1,106 @@
+Overnight plans - adding Nasdaq-100 members that are not in the S&P 500
+========================================================================
+
+Run 2026-12-23 21:39 | nights 2016-12-12 -> 2026-12-10 | IBKR fees, capital 180,000 | point-in-time S&P 500 + Nasdaq-100 (unliftedq/index-constitution)
+Nasdaq-100 names needing extra prices: 77; got 0; no prices (mostly delisted) 77: ALAB ALNY ALXN ANSS ANT ARM ASML ATVI AZN BATRA BATRK BIDU BMRN CA CELG CERN CHKP CMCSK CRWV CTXS DISCA DISCK DISH DOCU EA ENDP ESRX FER GFS GMCR HOLX INSM JD LBTYA LBTYK LCID LILA LILAK LLTC LMCA LMCK MDB MDLN MELI MSTR MXIM NBIS NTES OKTA PDD PTON QRTEA RIVN RKLB SGEN SHOP SHPG SIRI SPCX SPLK SRCL TCFCA TCFCB TCOM TEAM TRI VIAB VIP VOD VSNT WBA WBD WFM XLNX YHOO ZM ZS
+Extra names without earnings dates (earnings check can't skip them): -
+Stop replayed on Alpaca bars: S&P 3,837/3,890 trades, S&P+NDX 3,680/3,905 (rest: daily-bar stop)
+Nasdaq-100-only names in ranks 1-5: 511 nights, 522 rank slots (0 with 15:45 Alpaca prices, rest judged on the close)
+
+Nasdaq-100-only names: nights in ranks 1-5
+  TSLA 488, MRNA 13, MRVL 8, LULU 3, APP 2, CRWD 1, PANW 1, INCY 1, TMUS 1, DXCM 1, NXPI 1, TTD 1, DDOG 1
+
+FULL PERIOD - each plan with the S&P 500 only vs S&P 500 + Nasdaq-100
+                                                   trades  win_pct  avg_bps  cagr  max_dd  sharpe  expo_pct  ending_value  vs_sp_bps_yr    t  first_half  second_half years_ahead
+plan                                                                                                                                                                             
+CURRENT (top 3 green) | S&P 500                      2779    57.39    21.09 21.08   -9.74    2.17     36.86  1,212,938.82           NaN  NaN         NaN          NaN         NaN
+CURRENT (top 3 green) | S&P 500 + Nasdaq-100         2797    57.31    24.23 24.75   -9.74    2.28     37.10  1,632,941.45        307.10 2.31      530.59        82.72        5/10
+0.3% + refill | S&P 500                              3409    56.97    21.94 27.63   -9.19    2.39     45.22  2,051,061.44           NaN  NaN         NaN          NaN         NaN
+0.3% + refill | S&P 500 + Nasdaq-100                 3427    57.37    25.58 33.10   -9.19    2.55     45.46  3,117,070.76        431.20 3.04      772.23        88.80        8/10
+0.3% + refill + SPY filter | S&P 500                 3469    57.08    22.66 29.26   -9.19    2.49     46.01  2,327,881.30           NaN  NaN         NaN          NaN         NaN
+0.3% + refill + SPY filter | S&P 500 + Nasdaq-100    3488    57.43    26.25 34.84   -9.19    2.64     46.27  3,546,146.12        433.57 3.05      777.18        88.60        8/10
+  vs_sp_bps_yr = extra return per year from adding the Nasdaq-100 (100 = 1%/yr), t = its t-stat.
+
+CURRENT (top 3 green) - RETURN BY YEAR (%)
+      S&P 500  S&P 500 + Nasdaq-100  difference
+Date                                           
+2016      2.1                   2.1         0.0
+2017     17.8                  16.3        -1.6
+2018     20.3                  20.2        -0.2
+2019      7.1                   6.3        -0.8
+2020     44.7                  91.1        46.4
+2021     31.7                  31.8         0.1
+2022     -3.2                  -3.2        -0.0
+2023     11.5                  11.5         0.0
+2024     57.9                  57.9         0.0
+2025     22.9                  22.2        -0.6
+2026      8.9                  14.0         5.1
+
+0.3% + refill - RETURN BY YEAR (%)
+      S&P 500  S&P 500 + Nasdaq-100  difference
+Date                                           
+2016      2.5                   2.5         0.0
+2017     24.9                  26.0         1.1
+2018     27.1                  26.6        -0.5
+2019     10.4                  11.5         1.1
+2020     48.4                 112.2        63.8
+2021     40.5                  40.9         0.4
+2022     -3.3                  -3.3         0.0
+2023     18.7                  18.7        -0.0
+2024     67.9                  68.0         0.0
+2025     33.3                  34.9         1.7
+2026     18.4                  22.2         3.8
+
+0.3% + refill + SPY filter - RETURN BY YEAR (%)
+      S&P 500  S&P 500 + Nasdaq-100  difference
+Date                                           
+2016      2.5                   2.5         0.0
+2017     24.9                  26.0         1.1
+2018     31.5                  31.0        -0.5
+2019     11.3                  12.3         1.0
+2020     53.4                 119.9        66.5
+2021     40.5                  40.9         0.4
+2022     -0.4                  -0.4         0.0
+2023     18.7                  18.7        -0.0
+2024     68.0                  68.0         0.0
+2025     33.5                  35.2         1.7
+2026     20.8                  24.6         3.8
+
+CURRENT (top 3 green): TRADES IN NASDAQ-100-ONLY NAMES - 137 trades, win 62.0%, avg +97.9 bps, median +69.2 bps, t +3.67, worst -8.21%
+        trades  avg_bps  sum_net_pct
+ticker                              
+TSLA       130     82.6        107.3
+MRVL         3    463.2         13.9
+INCY         1    -33.1         -0.3
+APP          1    -39.5         -0.4
+MRNA         1  1,334.8         13.3
+TMUS         1     26.1          0.3
+
+0.3% + refill: TRADES IN NASDAQ-100-ONLY NAMES - 161 trades, win 62.1%, avg +93.1 bps, median +52.7 bps, t +3.74, worst -8.21%
+        trades  avg_bps  sum_net_pct
+ticker                              
+TSLA       146     75.1        109.6
+MRNA         8    323.4         25.9
+APP          2    213.2          4.3
+MRVL         2    506.2         10.1
+INCY         1    -33.1         -0.3
+LULU         1     17.5          0.2
+TMUS         1     26.1          0.3
+
+0.3% + refill + SPY filter: TRADES IN NASDAQ-100-ONLY NAMES - 164 trades, win 61.6%, avg +92.0 bps, median +50.2 bps, t +3.76, worst -8.21%
+        trades  avg_bps  sum_net_pct
+ticker                              
+TSLA       148     74.9        110.8
+MRNA         8    323.4         25.9
+APP          2    213.2          4.3
+MRVL         2    506.2         10.1
+LULU         1     17.5          0.2
+INCY         1    -33.1         -0.3
+DXCM         1    -26.4         -0.3
+TMUS         1     26.1          0.3
+
+Normal trades in the S&P-only plans average about +22 bps net. Added names that average clearly less, or
+whose gain rests on one stock (e.g. TSLA in 2017-2020), are a weak reason to widen the universe.
+
+NOTE: incomplete data in this run (see the lines at the top). Rerun on a machine with internet and
+the Alpaca keys in .env for the complete test.

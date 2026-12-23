@@ -1,0 +1,22 @@
+Overnight plans - young stocks: 'average so far' instead of failing the 200-day check
+========================================================================
+
+Run 2026-12-23 22:41 | nights 2016-12-12 -> 2026-12-10 | min days 60 | IBKR fees, capital 180,000
+
+                                                                               trades  win_pct  avg_bps  cagr  max_dd  sharpe  vs_strict_bps_yr     t  young_trades  young_avg_bps  young_worst
+plan                                                                                                                                                                                           
+0.3% + refill | S&P 500 | strict 200-day                                         3409    56.97    21.94 27.63   -9.19    2.39               NaN   NaN           NaN            NaN          NaN
+0.3% + refill + SPY filter | S&P 500 | strict 200-day                            3469    57.08    22.67 29.28   -9.19    2.49               NaN   NaN           NaN            NaN          NaN
+0.3% + refill | S&P 500 | average so far (60+ days)                              3409    56.97    21.94 27.63   -9.19    2.39              0.00   NaN          0.00            NaN          NaN
+0.3% + refill + SPY filter | S&P 500 | average so far (60+ days)                 3469    57.08    22.67 29.28   -9.19    2.49              0.00   NaN          0.00            NaN          NaN
+0.3% + refill | S&P 500 + Nasdaq-100 | strict 200-day                            3424    57.45    25.93 33.58   -9.35    2.58               NaN   NaN           NaN            NaN          NaN
+0.3% + refill + SPY filter | S&P 500 + Nasdaq-100 | strict 200-day               3485    57.50    26.61 35.35   -9.35    2.67               NaN   NaN           NaN            NaN          NaN
+0.3% + refill | S&P 500 + Nasdaq-100 | average so far (60+ days)                 3431    57.42    25.83 33.51   -9.01    2.57             -5.29 -0.49          9.00         -14.70        -2.21
+0.3% + refill + SPY filter | S&P 500 + Nasdaq-100 | average so far (60+ days)    3492    57.47    26.51 35.28   -9.01    2.67             -5.29 -0.49          9.00         -14.70        -2.21
+
+Young-stock trades - 0.3% + refill | S&P 500 + Nasdaq-100: SPCX 9 (-15 bps)
+  2026-09-16 SPCX +1.9%, 2026-09-17 SPCX -0.1%, 2026-09-29 SPCX -0.4%, 2026-10-02 SPCX +0.0%, 2026-10-05 SPCX +0.5%, 2026-10-06 SPCX -2.2%, 2026-10-15 SPCX -0.6%, 2026-10-26 SPCX +0.3%, 2026-10-27 SPCX -0.8%
+
+Young-stock trades - 0.3% + refill + SPY filter | S&P 500 + Nasdaq-100: SPCX 9 (-15 bps)
+  2026-09-16 SPCX +1.9%, 2026-09-17 SPCX -0.1%, 2026-09-29 SPCX -0.4%, 2026-10-02 SPCX +0.0%, 2026-10-05 SPCX +0.5%, 2026-10-06 SPCX -2.2%, 2026-10-15 SPCX -0.6%, 2026-10-26 SPCX +0.3%, 2026-10-27 SPCX -0.8%
+

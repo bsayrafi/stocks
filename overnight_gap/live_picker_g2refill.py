@@ -26,6 +26,12 @@ full description in the Bassem_finance project doc overnight-plan-0.3-refill-spy
        price at least 0.3% above today's open | on value-2/3 nights: beta <= 2 (the ranking does not change;
        a skipped stock keeps its rank and the next rank fills the slot)
      Ranks 4 and 5 are used only to fill slots left empty by ranks 1-3. Ranks 6+ are never used.
+     With --intraday-beta (on in the 4-value plan): a stock with under 60 days of history (e.g. a recent IPO) whose
+     dollar volume would put it in the top gets a beta estimated from 15-minute returns over its trading days
+     so far (at least 10; Alpaca), marked '*' in the report. Under 10 days: no beta, left out (as before).
+     With --young-sma-days 60 (on in the 4-value plan): a stock with 60-199 days of history is compared with the
+     average of all its closes so far instead of failing "above its own 200-day average". The intraday beta is
+     only estimated for stocks old enough for that check.
   3. Buy at the close: MOC order, before 15:50 New York. Each = capital / 3; empty slots stay in cash.
   4. Sell everything at the next open: MKT order, time-in-force OPG, before 9:28 New York.
   5. Safety stop: right after each buy fills, a sell STOP at the fill price x 0.92 (8% below), with
@@ -66,17 +72,56 @@ BELOW_BETA = 2.0      # beta limit on value-2/3 nights
 BOUNCE_PCT = 0.0      # bounce rule: % above the N-day low (0 = off)
 BOUNCE_DAYS = 10
 BOUNCE_MAX_BELOW = 1.5
-SPYFILTER_PLAN = dict(spy_band=1.0, below_beta=2.0, bounce_pct=2.0, bounce_days=10, bounce_max_below=1.5)
+INTRADAY_BETA = False  # estimate beta from 15-minute returns for stocks too new for the daily beta (plan: on)
+YOUNG_SMA_DAYS = 0     # stocks with this many..199 days: compare with the average of all closes so far (0 = off)
+SPYFILTER_PLAN = dict(spy_band=1.0, below_beta=2.0, bounce_pct=2.0, bounce_days=10, bounce_max_below=1.5,
+                      intraday_beta=True, young_sma_days=60)
 BACKTEST_NOTE = "~23 bps before costs (0.3% + refill, full test 2016-2026)"
 SPYFILTER_NOTE = "~23 bps before costs (0.3% + refill + 4-value SPY filter, backtest 2016-2026)"
+NDX_NOTE = ("~27 bps before costs (S&P 500 + Nasdaq-100, backtest 2016-2026; most of the extra from TSLA in 2020 - "
+            "expect about the S&P-only ~23 bps)")
 NOTES = {(5, 0.25): "~22 bps before costs (0.25% + refill, full test 2016-2026)",
          (5, 0.5): "~23 bps before costs (0.5% + refill, full test 2016-2026)"}
 FILTER_NAMES = {0: "off", 1: "on", 2: "on, SPY slightly below its average", 3: "bounce night"}
+UNIVERSES = {"sp500": "S&P 500", "sp500+ndx": "S&P 500 + Nasdaq-100"}
+NDX_TABLE = os.path.join(HERE, "nasdaq100_table.csv")
+NDX_FALLBACK_URL = "https://raw.githubusercontent.com/unliftedq/index-constitution/main/latest/nasdaq100.csv"
+
+
+def nasdaq100_tickers(max_age_days=7):
+    """Current Nasdaq-100 members: Wikipedia (like the S&P 500 list), else the GitHub list used by the backtest
+    (unliftedq/index-constitution, latest/nasdaq100.csv), else the last cached list. Cached for a week."""
+    import time as _t
+    from io import StringIO
+    fresh = os.path.exists(NDX_TABLE) and _t.time() - os.path.getmtime(NDX_TABLE) < max_age_days * 86400
+    if not fresh:
+        syms = []
+        try:
+            import requests
+            html = requests.get("https://en.wikipedia.org/wiki/Nasdaq-100", headers={"User-Agent": "Mozilla/5.0"},
+                                timeout=30).text
+            for t in pd.read_html(StringIO(html)):
+                col = next((c for c in t.columns if str(c).strip() in ("Ticker", "Symbol")), None)
+                if col is not None and 90 <= len(t) <= 110:
+                    syms = t[col].astype(str).str.strip().tolist()
+                    break
+        except Exception as e:
+            print(f"  Nasdaq-100 list from Wikipedia failed ({type(e).__name__}) - trying GitHub")
+        if not syms:
+            try:
+                syms = pd.read_csv(NDX_FALLBACK_URL)["symbol"].astype(str).str.strip().tolist()
+            except Exception as e:
+                print(f"  Nasdaq-100 list from GitHub failed ({type(e).__name__})")
+        if syms:
+            pd.DataFrame({"symbol": sorted({x.replace(".", "-") for x in syms})}).to_csv(NDX_TABLE, index=False)
+    if not os.path.exists(NDX_TABLE):
+        raise SystemExit("No Nasdaq-100 list (no internet and no cached nasdaq100_table.csv)")
+    return sorted(pd.read_csv(NDX_TABLE)["symbol"].astype(str).tolist())
 
 
 def spy_settings(a):
     return dict(spy_band=a.spy_band, below_beta=a.below_beta, bounce_pct=a.bounce_pct, bounce_days=a.bounce_days,
-                bounce_max_below=a.bounce_max_below)
+                bounce_max_below=a.bounce_max_below, intraday_beta=a.intraday_beta, young_sma_days=a.young_sma_days)
 
 
 def filter_on(sf):
@@ -94,7 +139,11 @@ def variant_tag(max_rank, min_up, sf=None):
         else:
             tag += (f"_band{sf['spy_band']:g}_bb{sf['below_beta']:g}"
                     + (f"_bounce{sf['bounce_pct']:g}-{sf['bounce_days']}-{sf['bounce_max_below']:g}"
-                       if sf["bounce_pct"] > 0 else ""))
+                       if sf["bounce_pct"] > 0 else "")
+                    + ("_ib" if sf.get("intraday_beta") else "")
+                    + (f"_ys{sf['young_sma_days']}" if sf.get("young_sma_days") else ""))
+    elif sf:
+        tag += ("_ib" if sf.get("intraday_beta") else "") + (f"_ys{sf['young_sma_days']}" if sf.get("young_sma_days") else "")
     return tag
 
 
@@ -213,10 +262,11 @@ def make_picks_g2(hist, live, earnings, today, slots=SLOTS, max_rank=MAX_RANK, m
     """The live picker's checks for the top `max_rank`, then: first `slots` names that pass every check,
     with 'green' replaced by 'at least min_up % above today's open'. sf = SPY filter settings (None = old rule);
     spy_adj = dividend-adjusted SPY closes before today for the filter (None = hist['SPY'], unadjusted)."""
-    market_ok, spy, tbl = lp.make_picks(hist, live, earnings, today, top=max_rank, max_beta=None,
-                                        rank_max_beta=rank_max_beta)
     sf = sf or dict(spy_band=SPY_BAND, below_beta=BELOW_BETA, bounce_pct=BOUNCE_PCT, bounce_days=BOUNCE_DAYS,
-                    bounce_max_below=BOUNCE_MAX_BELOW)
+                    bounce_max_below=BOUNCE_MAX_BELOW, intraday_beta=INTRADAY_BETA, young_sma_days=YOUNG_SMA_DAYS)
+    market_ok, spy, tbl = lp.make_picks(hist, live, earnings, today, top=max_rank, max_beta=None,
+                                        rank_max_beta=rank_max_beta, intraday_beta=sf.get("intraday_beta", False),
+                                        young_min_days=sf.get("young_sma_days") or None)
     beta_cap = None
     if filter_on(sf):
         spy_hist = spy_adj if spy_adj is not None else hist["SPY"].dropna()
@@ -301,6 +351,13 @@ def main():
     ap.add_argument("--bounce-days", type=int, default=BOUNCE_DAYS, help=f"bounce rule: N (default {BOUNCE_DAYS})")
     ap.add_argument("--bounce-max-below", type=float, default=BOUNCE_MAX_BELOW,
                     help=f"bounce rule: SPY at most this %% below SMA200 (default {BOUNCE_MAX_BELOW:g})")
+    ap.add_argument("--intraday-beta", action="store_true",
+                    help="estimate beta from 15-minute returns for stocks with under 60 days of history (plan: on)")
+    ap.add_argument("--young-sma-days", type=int, default=YOUNG_SMA_DAYS,
+                    help="stocks with this many..199 days of history: compare with the average of all closes so far "
+                         "instead of failing the 200-day check (default 0 = off; plan: 60)")
+    ap.add_argument("--universe", choices=list(UNIVERSES), default="sp500",
+                    help="stocks to rank: sp500 (default) or sp500+ndx (S&P 500 plus Nasdaq-100 members)")
     ap.add_argument("--spy-status", action="store_true", help="only print the SPY filter state (works any time)")
     ap.add_argument("--rank-max-beta", type=float, default=3.0)
     ap.add_argument("--stop-pct", type=float, default=8.0, help="safety stop below the fill, %% (0 = off)")
@@ -315,17 +372,18 @@ def main():
     if a.capital is None:
         a.capital = float(os.environ.get("OVERNIGHT_CAPITAL", 0) or lp.DEFAULT_CAPITAL)
     sf = spy_settings(a)
-    tag = variant_tag(a.max_rank, a.min_up, sf)
+    tag = variant_tag(a.max_rank, a.min_up, sf) + ("_ndx" if a.universe == "sp500+ndx" else "")
     log_path = LOG_PATH.replace(".csv", f"{tag}.csv")
     if a.spy_status:
         return spy_status(sf, dt.datetime.now(lp.NY).date())
     if a.review:
         print(f"Paper-trading review: ranks 1-{a.max_rank}, +{a.min_up:g}% from the open"
-              + (" + SPY filter" if filter_on(sf) else "") + f" ({os.path.basename(log_path)})")
-        note = (BACKTEST_NOTE if not tag else SPYFILTER_NOTE if tag == "_spyfilter"
+              + (" + SPY filter" if filter_on(sf) else "") + (" + Nasdaq-100" if a.universe == "sp500+ndx" else "")
+              + f" ({os.path.basename(log_path)})")
+        note = (BACKTEST_NOTE if not tag else SPYFILTER_NOTE if tag == "_spyfilter" else NDX_NOTE if tag == "_spyfilter_ndx"
                 else NOTES.get((a.max_rank, a.min_up), "not in the full test"))
         return lp.review(a.cost_bps, log_path=log_path, backtest_note=note)
-    tested = tag in ("", "_spyfilter")
+    tested = tag in ("", "_spyfilter", "_spyfilter_ndx")
 
     now_ny = dt.datetime.now(lp.NY)
     today = now_ny.date()
@@ -341,6 +399,11 @@ def main():
         print("Note: it is after 15:50 New York - the MOC order deadline has passed.")
 
     tickers = lp.sp500_tickers()
+    if a.universe == "sp500+ndx":
+        ndx = nasdaq100_tickers()
+        print(f"Universe: S&P 500 ({len(tickers)}) + Nasdaq-100 ({len(ndx)}, of which "
+              f"{len(set(ndx) - set(tickers))} not in the S&P 500)")
+        tickers = sorted(set(tickers) | set(ndx))
     hist = lp.daily_history(sorted(set(tickers) | {"SPY"}), today)
     symbols = [s for s in sorted(set(tickers) | {"SPY"}) if s in hist.columns]
     live = None
@@ -370,7 +433,7 @@ def main():
 
     tbl = lp.add_shares(tbl, a.capital, SLOTS, a.stop_pct)
     source = live.attrs.get("source", "")
-    base = f"{LABEL} + SPY filter" if filter_on(sf) else LABEL
+    base = (f"{LABEL} + SPY filter" if filter_on(sf) else LABEL) + (" + Nasdaq-100" if a.universe == "sp500+ndx" else "")
     label = base if tested else f"{base} (ranks 1-{a.max_rank}, +{a.min_up:g}% from open)"
     if filter_on(sf):
         label += f" [filter {spy['filter']['value']}]"

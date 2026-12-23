@@ -15,20 +15,24 @@ Edit the settings below to change the plan. Command-line flags still win, e.g.
    python run_overnight_5stocks_spyfilter.py --notify
    python run_overnight_5stocks_spyfilter.py --spy-status      # SPY filter state only (any time, weekends too)
    python run_overnight_5stocks_spyfilter.py --review          # paper-trading results so far
-Its own log (overnight_gap/live_picks_g2refill_spyfilter.csv) and HTML report
-(reports/overnight_g2refill_picks_spyfilter_<date>_<time>.html), so it runs side by side with
+Its own log (overnight_gap/live_picks_g2refill_spyfilter_ndx.csv with UNIVERSE = "sp500+ndx",
+live_picks_g2refill_spyfilter.csv with "sp500") and HTML report
+(reports/overnight_g2refill_picks_spyfilter_ndx_<date>_<time>.html), so it runs side by side with
 run_overnight_5stocks_percentAbove.py (old SPY rule) and run_overnight_top_green_picks.py (current plan).
 Changing any setting gives it a different log name, so results never mix.
 """
 # ---- plan settings ----------------------------------------------------------
 MIN_UP = 0.3            # buy only if the price is at least this % above today's open (0 = just green)
 MAX_RANK = 5            # refill empty slots from ranks 4..MAX_RANK by dollar volume (3 = no refill)
-CAPITAL = 180000        # trading capital for share counts; None = OVERNIGHT_CAPITAL in .env, else 25,000
+CAPITAL = 10000        # trading capital for share counts; None = OVERNIGHT_CAPITAL in .env, else 25,000
 SPY_BAND = 1            # switch stays ON until SPY is this % below its 200-day average (0 = old rule)
 BELOW_BETA_MAX = 2      # beta limit on value-2 and value-3 nights
 BOUNCE_PCT = 2          # bounce night: SPY at least this % above its lowest close of the last BOUNCE_DAYS (0 = off)
 BOUNCE_DAYS = 10
 BOUNCE_MAX_BELOW = 1.5  # bounce night only while SPY is at most this % below its 200-day average
+INTRADAY_BETA = True    # no daily beta yet (under 60 days, e.g. a recent IPO)? estimate it from 15-minute returns
+YOUNG_SMA_DAYS = 60     # under 200 days of history: use the average of all closes so far (needs this many; 0 = off)
+UNIVERSE = "sp500+ndx"  # stocks to rank: "sp500" or "sp500+ndx" (S&P 500 plus Nasdaq-100 members)
 # -----------------------------------------------------------------------------
 
 import os
@@ -37,9 +41,12 @@ import sys
 
 for flag, value in (("--min-up", MIN_UP), ("--max-rank", MAX_RANK), ("--capital", CAPITAL),
                     ("--spy-band", SPY_BAND), ("--below-beta", BELOW_BETA_MAX), ("--bounce-pct", BOUNCE_PCT),
-                    ("--bounce-days", BOUNCE_DAYS), ("--bounce-max-below", BOUNCE_MAX_BELOW)):
+                    ("--bounce-days", BOUNCE_DAYS), ("--bounce-max-below", BOUNCE_MAX_BELOW),
+                    ("--young-sma-days", YOUNG_SMA_DAYS), ("--universe", UNIVERSE)):
     if value is not None and flag not in sys.argv:
         sys.argv += [flag, str(value)]
+if INTRADAY_BETA and "--intraday-beta" not in sys.argv:
+    sys.argv.append("--intraday-beta")
 
 runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)),
                             "overnight_gap", "live_picker_g2refill.py"),

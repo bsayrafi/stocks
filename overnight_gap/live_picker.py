@@ -253,10 +253,80 @@ def all_betas(hist, live, spy_ret, today, window=252, min_periods=60):
     return pd.Series(out)
 
 
-def make_picks(hist, live, earnings, today, top=3, max_beta=None, sma_len=200, rank_max_beta=3.0):
+def intraday_betas(symbols, today, max_days=60, min_days=10, timeframe="15Min"):
+    """Estimated beta vs SPY for stocks too new for the 1-year daily beta (fewer than 60 daily returns,
+    e.g. a recent IPO): from 15-minute returns during regular hours over the stock's trading days so far
+    (at most `max_days`, at least `min_days`). Returns within each day only - the overnight gap is left out.
+    Alpaca bars, ending 16 minutes ago (the free plan's SIP limit). Returns {symbol: (beta, n_days)};
+    a symbol with too little data is missing. Off unless asked for (make_picks(intraday_beta=True))."""
+    headers = alpaca_headers()
+    if not headers or not symbols:
+        return {}
+    end = dt.datetime.now(NY) - dt.timedelta(minutes=16)
+    start = end - dt.timedelta(days=int(max_days * 1.6) + 7)
+    syms = sorted(set(symbols) | {"SPY"})
+    to_a = {s: s.replace("-", ".") for s in syms}
+    back = {v: k for k, v in to_a.items()}
+    bars = {}
+    for feed in ("sip", "iex"):
+        params = {"symbols": ",".join(to_a.values()), "timeframe": timeframe, "start": start.isoformat(),
+                  "end": end.isoformat(), "feed": feed, "adjustment": "split", "limit": 10000}
+        try:
+            bars = {}
+            while True:
+                r = requests.get(f"{ALPACA_DATA}/stocks/bars", headers=headers, params=params, timeout=30)
+                if r.status_code in (402, 403):
+                    raise PermissionError(r.text[:200])
+                r.raise_for_status()
+                js = r.json()
+                for s, b in (js.get("bars") or {}).items():
+                    bars.setdefault(back.get(s, s), []).extend(b)
+                if not js.get("next_page_token"):
+                    break
+                params["page_token"] = js["next_page_token"]
+            break
+        except PermissionError:
+            continue
+        except requests.RequestException as e:
+            print(f"  intraday beta: Alpaca request failed ({e})")
+            return {}
+    if "SPY" not in bars:
+        return {}
+
+    def rets(b):
+        df = pd.DataFrame(b)
+        t = pd.to_datetime(df["t"], utc=True).dt.tz_convert(NY)
+        s = pd.Series(df["c"].astype(float).values, index=t)
+        s = s[(s.index.time >= dt.time(9, 30)) & (s.index.time < dt.time(16, 0))]
+        day = s.index.date
+        r = s.groupby(day).pct_change()                      # first bar of each day -> NaN: no overnight gap
+        return r.dropna(), pd.Index(sorted(set(day)))
+
+    m, _ = rets(bars["SPY"])
+    out = {}
+    for s in symbols:
+        if s not in bars:
+            continue
+        r, days = rets(bars[s])
+        keep = set(days[-max_days:])
+        r = r[[d in keep for d in r.index.date]]
+        j = pd.concat([r, m], axis=1, join="inner").dropna()
+        n_days = len(set(j.index.date))
+        if n_days >= min_days and j.iloc[:, 1].var() > 0:
+            out[s] = (float(j.iloc[:, 0].cov(j.iloc[:, 1]) / j.iloc[:, 1].var()), n_days)
+    return out
+
+
+def make_picks(hist, live, earnings, today, top=3, max_beta=None, sma_len=200, rank_max_beta=3.0,
+               intraday_beta=False, young_min_days=None):
     """Returns (market_ok, spy_info, table of the top `top` with checks and decision).
     Stocks with beta > rank_max_beta are removed BEFORE ranking (the next stock moves up);
-    max_beta (optional, off by default) would instead drop them after ranking with no replacement."""
+    max_beta (optional, off by default) would instead drop them after ranking with no replacement.
+    intraday_beta=True: a stock with no daily beta (under 60 days of history) whose dollar volume would put it
+    in the top gets an estimate from 15-minute returns (intraday_betas); column beta_src says which. Only stocks
+    old enough for the moving-average check are estimated (so a stock can't take a rank it is bound to fail).
+    young_min_days=N: a stock with N..199 days of history is compared with the average of ALL its closes so far
+    (today's price included) instead of failing the 200-day check; column sma_src says which."""
     spy_last = float(live.at["SPY", "last"])
     spy_closes = pd.concat([hist["SPY"].dropna(), pd.Series([spy_last], index=[pd.Timestamp(today)])])
     spy_sma = spy_closes.iloc[-sma_len:].mean()
@@ -269,6 +339,26 @@ def make_picks(hist, live, earnings, today, top=3, max_beta=None, sma_len=200, r
     uni["beta"] = all_betas(hist, live, spy_ret, today)
     uni = uni.sort_values("dollar_vol", ascending=False)
     uni = uni[~uni.index.map(company).duplicated()]           # one share class per company (GOOGL/GOOG ...)
+    beta_notes = []
+    if intraday_beta:
+        uni["beta_src"] = np.where(uni["beta"].notna(), "daily", "")
+        known = uni[uni["beta"] <= rank_max_beta] if rank_max_beta is not None else uni[uni["beta"].notna()]
+        cut = known["dollar_vol"].head(top).min() if len(known) >= top else -np.inf
+        need_days = young_min_days or sma_len                  # history needed to pass the average check
+        new = [t for t in uni.index[uni["beta"].isna() & (uni["dollar_vol"] >= cut)]
+               if hist[t].notna().sum() + 1 >= need_days]
+        if new:
+            est = intraday_betas(new, today)
+            for t in new:
+                if t in est:
+                    b, n = est[t]
+                    uni.at[t, "beta"] = b
+                    uni.at[t, "beta_src"] = f"intraday {n}d"
+                    beta_notes.append(f"{t}: beta {b:.2f}* estimated from 15-minute returns over {n} trading days "
+                                      f"(too new for the 1-year daily beta)")
+                else:
+                    beta_notes.append(f"{t}: no beta (under 60 days of history and under 10 days of intraday data) "
+                                      f"- left out")
     excluded = pd.DataFrame()
     if rank_max_beta is not None:
         elig = uni["beta"] <= rank_max_beta                       # unknown beta -> not eligible
@@ -279,11 +369,19 @@ def make_picks(hist, live, earnings, today, top=3, max_beta=None, sma_len=200, r
     tbl.insert(0, "rank", range(1, len(tbl) + 1))
     tbl.attrs["top"] = top
     tbl.attrs["excluded"] = [(t, r["beta"], r["dollar_vol"]) for t, r in excluded.iterrows()]
+    tbl.attrs["beta_notes"] = beta_notes
 
     for t in tbl.index:
         closes = pd.concat([hist[t].dropna(), pd.Series([tbl.at[t, "last"]], index=[pd.Timestamp(today)])])
         tbl.at[t, "day_pct"] = 100 * (closes.iloc[-1] / closes.iloc[-2] - 1) if len(closes) > 1 else np.nan
         tbl.at[t, "sma200"] = closes.iloc[-sma_len:].mean() if len(closes) >= sma_len else np.nan
+        if young_min_days:
+            tbl.at[t, "sma_src"] = f"{sma_len}-day"
+            if len(closes) < sma_len and len(closes) >= young_min_days:
+                tbl.at[t, "sma200"] = closes.mean()
+                tbl.at[t, "sma_src"] = f"avg {len(closes)}d"
+                beta_notes.append(f"{t}: only {len(closes)} days of history - 'SMA200' is the average of all "
+                                  f"{len(closes)} closes so far ({closes.mean():.2f})")
 
     tbl["above_sma"] = tbl["last"] > tbl["sma200"]
     tbl["green"] = tbl["last"] > tbl["open"]
@@ -320,6 +418,11 @@ def add_shares(tbl, capital, slots, stop_pct=8.0):
     return tbl
 
 
+def _est(r):
+    """'*' after a beta estimated from intraday data (make_picks(intraday_beta=True))."""
+    return "*" if str(r.get("beta_src", "daily")).startswith("intraday") else ""
+
+
 def _dec_text(r, capital):
     if r["decision"] != "BUY":
         return r["decision"]
@@ -353,11 +456,13 @@ def format_report(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots,
     for t, r in tbl.iterrows():
         dec = _dec_text(r, capital)
         lines.append(f"{int(r['rank']):>2} {t:6} {r['last']:>9.2f} {r['open']:>9.2f} {r['day_pct']:>6.2f} "
-                     f"{r['dollar_vol'] / 1e9:>6.1f}B {r['sma200']:>9.2f} {r['beta']:>5.2f}  {dec}")
+                     f"{r['dollar_vol'] / 1e9:>6.1f}B {r['sma200']:>9.2f} {r['beta']:>5.2f}{_est(r)} {dec}")
     exc = tbl.attrs.get("excluded") or []
     if exc:
         lines.append("Left out before ranking (beta > 3): " +
                      ", ".join(f"{t} (beta {b:.1f}, ${dv / 1e9:.1f}B)" for t, b, dv in exc))
+    for note in tbl.attrs.get("beta_notes", []):
+        lines.append("Estimate: " + note)
     buys = tbl[tbl["decision"] == "BUY"]
     lines.append("")
     if buys.empty:
@@ -389,6 +494,8 @@ def log_run(tbl, now_ny, source, market_ok, log_path=None, extra=None):
     for k, v in (extra or {}).items():
         out[k] = v
         cols.append(k)
+    if "beta_src" in out.columns:                        # only when intraday beta estimates are switched on
+        cols.append("beta_src")
     out = out.reindex(columns=cols)
     if os.path.exists(log_path):
         old = pd.read_csv(log_path)
@@ -430,7 +537,7 @@ def _summary_card_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, s
                  f'<td><a class="tk" href="#{card_id(t)}">{_h.escape(t)}</a></td>'
                  f'<td class="num">{r["last"]:.2f}</td><td class="num">{r["open"]:.2f}</td>'
                  f'<td class="num">{r["day_pct"]:+.2f}%</td><td class="num">{r["dollar_vol"] / 1e9:.1f}B</td>'
-                 f'<td class="num">{r["sma200"]:.2f}</td><td class="num">{r["beta"]:.2f}</td>'
+                 f'<td class="num">{r["sma200"]:.2f}</td><td class="num">{r["beta"]:.2f}{_est(r)}</td>'
                  f'<td>{_h.escape(str(r["earnings"]) or "-")}</td>'
                  f'<td style="color:{col};font-weight:600">{_h.escape(dec)}</td></tr>')
     buys = tbl[tbl["decision"] == "BUY"]
@@ -456,6 +563,7 @@ def _summary_card_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, s
             + (f'<p class="runinfo">Left out before ranking (beta &gt; 3): '
                + ", ".join(f"{_h.escape(t)} (beta {b:.1f}, ${dv / 1e9:.1f}B)" for t, b, dv in tbl.attrs.get("excluded", []))
                + "</p>" if tbl.attrs.get("excluded") else "")
+            + "".join(f'<p class="runinfo">Estimate: {_h.escape(n)}</p>' for n in tbl.attrs.get("beta_notes", []))
             + f'<p class="runinfo">{orders}</p>'
             + (f'<p class="note">{rules_html} The BUY / WATCH / WAIT badges on the cards below are the v2 swing-setup '
                "signals, not the overnight decision.</p></section>" if rules_html else
@@ -474,7 +582,7 @@ def _summary_lite_html(tbl, market_ok, spy, now_ny, capital, card_id, label="Ove
         dec = _dec_text(r, capital)
         lines += (f'<div style="padding:8px 0;border-bottom:1px solid #2a2f3a">'
                   f'<b>{int(r["rank"])}. <a href="#{card_id(t)}" style="color:#9cdcfe">{_h.escape(t)}</a></b> '
-                  f'{r["last"]:.2f} <span style="color:#9aa4b2">({r["day_pct"]:+.1f}%, beta {r["beta"]:.1f})</span><br>'
+                  f'{r["last"]:.2f} <span style="color:#9aa4b2">({r["day_pct"]:+.1f}%, beta {r["beta"]:.1f}{_est(r)})</span><br>'
                   f'<span style="color:{"#2ecc71" if buy else "#9aa4b2"};font-weight:600">{_h.escape(dec)}</span></div>')
     buys = tbl[tbl["decision"] == "BUY"]
     orders = ("Nothing to buy tonight." if buys.empty else
