@@ -1,0 +1,47 @@
+import os
+src=open(os.path.expanduser("~/th.py")).read().split("rows={}")[0]; exec(src)
+sys.path[:0]=[os.path.expanduser("~/mnt/stocks/candidate_plans"),os.path.expanduser("~/mnt/stocks/overnight_gap")]
+import run_overnight_russell2000_test as T
+W=np.load("wide.npz")["PC"]; ev_=pd.read_pickle(T.CACHE+"/sec_dates.pkl"); chk,_=T.money_check({c:v["offerings"] for c,v in ev_.items()},T.figures())
+dcp=(raw.values/close.values)*decp.values
+base=base_ok&on&(rkv<=12)&((bv<=2)|up)&np.isfinite(rv)&~fx&~(W>.3)&(dcp>=3)&win[:,None]
+ND={}
+def nd(i,k):
+    if (i,k) not in ND: ND[i,k]=chk(cols[k],idx[i].date())[0]
+    return ND[i,k]
+def go(depth=5,slots=3,wt=1/3,mx=2,stop=.2):
+    eq=10000.; x=[]; ex=[]; n=0; worst=0
+    for i in np.nonzero(win)[0]:
+        j=np.nonzero(base[i]&(rkv[i]<=depth))[0]; sel=[]; pnl=0; e=0
+        for k in (j[np.argsort(rkv[i,j])] if len(j) else []):
+            if len(sel)>=slots: break
+            if not nd(i,k): continue
+            if sum(cor(i,k,s,60,False)>=.5 for s in sel)>=mx: continue
+            sel.append(k)
+        for k in sel:
+            px=rawv[i,k]; q=math.floor(S1[i,k]*wt*eq/px)
+            if q<=0: continue
+            r=rv[i,k]; r=max(r,-.204) if r<=-.2 else r
+            p=q*px*r-fee.round_trip(q,px,px*(1+r)); pnl+=p; e+=q*px/eq; n+=1
+        x.append(pnl/eq); ex.append(e); eq+=pnl
+    return pd.Series(x,index=idx[win]),pd.Series(ex,index=idx[win]),n
+def st_(x,n=None):
+    a,b=x[:"2021-12-31"],x["2022-01-01":]; y=(1+x).groupby(x.index.year).prod()-1; m=(1+x).groupby([x.index.year,x.index.month]).prod()-1
+    z=x[(x.index<"2020")|(x.index>="2022")]
+    return dict(tr=n,cagr=cg(x),dd=dd(x),shp=sh(x),s1=sh(a),s2=sh(b),wn=100*x.min(),wm=100*m.min(),mneg=100*(m<0).mean(),wy=100*y.min(),ex2021=cg(z))
+r0,e0,n0=go(); R={"now: ranks 1-5, 3 slots":st_(r0,n0)}
+for d_,s,w,mx in((8,3,1/3,2),(12,3,1/3,2),(8,4,.25,2),(12,5,.2,2),(12,4,.25,2),(12,5,.25,2),(12,5,1/3,2)): 
+    x,e,n=go(d_,s,w,mx); R[f"ranks 1-{d_}, {s} x {w:.0%}"]=st_(x,n)
+print("15:45 price share for ranks 6-12:",round(float((dec_src.values[(rkv>5)&(rkv<=12)&win[:,None]]=="15:45").mean()) if "dec_src" in globals() else float((src_.values[(rkv>5)&(rkv<=12)&win[:,None]]=="15:45").mean()) if "src_" in globals() else -1,2))
+print(pd.DataFrame(R).T.round(2).to_string())
+t=pd.read_csv(os.path.expanduser("~/mnt/stocks/candidate_plans/overnight_tweaks/results/ndx_universe_test_2026-12-23_trades.csv"),parse_dates=["date"]); t=t[(t.plan=="0.3% + refill + SPY filter")&(t.universe=="S&P 500")]; t["c"]=t.weight*t.net
+full=t.groupby("date").c.sum(); k_=idx[(idx>=t.date.min())&(idx<=t.date.max())]; print("S&P check",len(t),round(cg(full.reindex(k_,fill_value=0)),1),round(dd(full.reindex(k_,fill_value=0)),1),round(sh(full.reindex(k_,fill_value=0)),2))
+cm=r0.index[r0.index<=t.date.max()]; s=full.reindex(cm,fill_value=0); es=t.groupby("date").weight.sum().reindex(cm,fill_value=0); r=r0[cm]; er=e0[cm]
+print("corr nightly %.2f monthly %.2f"%(s.corr(r),((1+s).groupby([cm.year,cm.month]).prod()).corr((1+r).groupby([cm.year,cm.month]).prod())),"exposure",round(es.mean(),2),round(er.mean(),2),"overlap names",0)
+C={"S&P only":st_(s),"Russell only":st_(r)}
+for w in(.9,.8,.7,.6,.5): C[f"{w:.0%} S&P / {1-w:.0%} Russell"]=st_(w*s+(1-w)*r)
+for w in(.2,.3,.5):
+    f=np.minimum(w,np.where(er>0,(1-es).clip(lower=0)/er.replace(0,np.nan),0)); f=pd.Series(np.nan_to_num(f),index=cm); C[f"S&P 100% + Russell {w:.0%} from idle cash"]=st_(s+f*r)
+print(pd.DataFrame(C).T.drop(columns="tr").round(2).to_string())
+w20=s.nsmallest(20).index; print("S&P 20 worst avg %.1f, Russell same nights %.2f | reverse %.1f %.2f"%(100*s[w20].mean(),100*r[w20].mean(),100*r.nsmallest(20).mean(),100*s[r.nsmallest(20).index].mean()))
+a=pd.DataFrame({"S":s,"R":r,"70/30":.7*s+.3*r}); print((100*((1+a).groupby(a.index.year).prod()-1)).round(1).T.to_string())

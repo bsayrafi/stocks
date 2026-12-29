@@ -40,13 +40,16 @@ debug_enrichment_tickers = [
 
 my_filters = {
           'Index': 'S&P 500',      # other options: 'NASDAQ 100', 'DJIA', 'RUSSELL 2000', 'Any'
-          'Float Short': 'Under 20%',
+          #'Index': 'RUSSELL 2000',      # other options: 'NASDAQ 100', 'DJIA', 'RUSSELL 2000', 'Any'
+
+          'Float Short': 'Under 30%',
           #'Analyst Recom.': 'Hold or better',
           #'P/E': 'Under 50',
           #'Forward P/E': 'Under 50',
           # 'Forward P/E': 'Under 30',
-            'Beta': 'Under 2',
+          #  'Beta': 'Under 3',
             'Average Volume': 'Over 1M',      # 3-month average daily volume
+           # 'Price': 'Over $3',
 
     }
 

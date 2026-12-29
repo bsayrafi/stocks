@@ -1,0 +1,188 @@
+Overnight plan (0.3% + refill + market filter) on the RUSSELL 2000
+====================================================================
+
+Run 2026-12-28 19:36 | nights 2017-01-13 -> 2026-12-23 | IBKR fees, capital 10,000 | no stop unless named; stops fill with 0.5% slippage
+Members with prices: 95.5% of all member-days (about 1,884 stocks a day). The rest have no symbol or no Alpaca data.
+Symbols checked against the fund's own prices: 2,420; 56 did not match on some or all dates and are left out there; 26 of them replaced: ADCT, ALH, ALKT, BATL, BH.A, CCSI, CVGW, CZR, DBI, EAF, ETD, EXE, FIP, HOS, HR, ITGR, KNTK, KNX, MMED, MRX, PR, RPD, SAFE, SPB, TVTX, XPRO
+Stop replayed for 4,460 of 4,460 trades. Trades checked at the 15:45 price: 100% (the rest at the close). Nights with fewer than 5 ranked stocks: 0
+Incomplete downloads: none
+
+S&P 500 for comparison (documented): CAGR 29.3%, worst drawdown -9.2%, Sharpe 2.49, 23 bps per trade
+
+RESULTS (net of IBKR fees)
+                                       trades  win_pct  avg_bps  median_bps  t_nightly  cagr  max_dd  sharpe  worst_pct  stops  expo_pct  cagr_half1  cagr_half2
+plan                                                                                                                                                            
+A 3 x 1/3                                3787    51.62    42.77        4.93       5.10 63.31  -30.57    1.62     -31.10      0     50.49       70.33       56.56
+B 5 x 20%                                4085    51.60    41.70        4.85       5.12 37.69  -19.98    1.62     -31.11      0     32.68       42.09       33.43
+C 5 x 20%, half if stretched             4085    51.19    40.99        3.86       5.66 28.31  -12.81    1.80     -31.15      0     24.71       30.49       26.16
+D as C, IWM filter                       3472    50.86    44.91        3.28       5.45 24.55  -12.92    1.73     -31.15      0     20.99       25.25       23.86
+E 3 x 1/3, half if stretched             3787    51.41    42.48        4.90       5.61 46.96  -19.87    1.78     -31.12      0     38.34       50.34       43.65
+F as E, IWM filter                       3206    51.37    47.55        4.76       5.55 41.68  -19.65    1.76     -31.12      0     32.48       42.32       41.04
+G as E, needs money                      2403    54.14    73.54       15.07       6.38 51.73  -13.72    2.03     -31.12      0     24.37       57.58       46.09
+H as G, max 2 per theme                  2388    54.31    73.90       15.29       6.48 52.26  -13.72    2.06     -31.12      0     24.23       57.58       47.11
+I live plan: H, max 30% short, min $3    2294    54.14    53.63       14.47       5.87 38.64  -20.09    1.86     -31.12      0     23.27       38.18       39.10
+C, earnings nights kept                  4438    51.28    39.63        4.51       5.27 29.26  -18.85    1.67     -53.60      0     26.81       29.18       29.34
+B, 20% stop                              4085    51.60    41.62        4.85       5.12 37.66  -18.46    1.63     -20.99      9     32.68       42.35       33.12
+C, 20% stop                              4085    51.19    40.91        3.91       5.66 28.23  -12.30    1.80     -20.99      9     24.71       30.49       26.01
+E, 20% stop                              3787    51.41    42.39        4.90       5.61 46.88  -19.87    1.78     -20.99      9     38.34       50.48       43.37
+I, 20% stop                              2294    54.14    53.58       14.47       5.84 38.44  -19.59    1.85     -20.75      7     23.27       38.53       38.34
+
+CAGR % WITH EXTRA TRADING COST per round trip (spread and price impact on top of fees)
+                                       +0 bps  +5 bps  +10 bps  +20 bps  +30 bps
+plan                                                                            
+A 3 x 1/3                               63.31   53.27    43.84    26.68    11.56
+B 5 x 20%                               37.69   32.15    26.83    16.81     7.59
+C 5 x 20%, half if stretched            28.31   24.38    20.58    13.30     6.47
+D as C, IWM filter                      24.55   21.30    18.14    12.06     6.29
+E 3 x 1/3, half if stretched            46.96   40.04    33.45    21.18    10.03
+F as E, IWM filter                      41.68   36.01    30.57    20.32    10.87
+G as E, needs money                     51.73   47.16    42.72    34.25    26.27
+H as G, max 2 per theme                 52.26   47.70    43.27    34.80    26.84
+I live plan: H, max 30% short, min $3   38.64   34.65    30.77    23.33    16.32
+C, earnings nights kept                 29.26   24.97    20.83    12.94     5.57
+B, 20% stop                             37.66   32.12    26.80    16.79     7.56
+C, 20% stop                             28.23   24.31    20.50    13.24     6.41
+E, 20% stop                             46.88   39.97    33.38    21.11     9.97
+I, 20% stop                             38.44   34.45    30.57    23.15    16.15
+
+WHAT IT TRADES
+                                       median_price  median_dollar_vol_m  size_vs_day_volume_p95  avg_bps_without_best_20  names  halted  delisted
+plan                                                                                                                                              
+A 3 x 1/3                                     54.25               528.59                    0.07                    20.88    714       9         9
+B 5 x 20%                                     53.26               516.39                    0.01                    21.38    731       9         9
+C 5 x 20%, half if stretched                  53.26               516.39                    0.00                    20.68    731       9         9
+D as C, IWM filter                            52.89               530.65                    0.00                    21.85    670       9         9
+E 3 x 1/3, half if stretched                  54.25               528.59                    0.02                    20.60    714       9         9
+F as E, IWM filter                            53.78               543.66                    0.01                    22.63    654       9         9
+G as E, needs money                           43.08               633.94                    0.02                    39.50    403       2         2
+H as G, max 2 per theme                       43.10               625.55                    0.02                    39.64    402       2         2
+I live plan: H, max 30% short, min $3         45.13               621.42                    0.01                    30.39    396       2         2
+C, earnings nights kept                       52.95               513.29                    0.00                    19.39    781      11        11
+B, 20% stop                                   53.26               516.39                    0.01                    21.31    731       9         9
+C, 20% stop                                   53.26               516.39                    0.00                    20.60    731       9         9
+E, 20% stop                                   54.25               528.59                    0.02                    20.51    714       9         9
+I, 20% stop                                   45.13               621.42                    0.01                    30.34    396       2         2
+  size_vs_day_volume_p95 = position as % of the stock's whole-day dollar volume (95th percentile)
+  halted = no trading the next day, sold at the next open there was; delisted = never traded again, counted as 0%
+
+HOW MUCH RESTS ON THE BEST TRADES (CAGR %, after fees, and with 10 bps extra cost)
+                                                    cagr +0 bps  cagr +10 bps
+plan                                  without best                           
+A 3 x 1/3                             0                   63.54         44.04
+                                      1                   57.22         38.48
+                                      5                   45.60         28.25
+                                      10                  37.24         20.90
+                                      20                  26.76         11.70
+                                      50                   8.77         -4.07
+B 5 x 20%                             0                   37.99         27.10
+                                      1                   34.56         23.94
+                                      5                   28.21         18.10
+                                      10                  23.62         13.89
+                                      20                  17.78          8.52
+                                      50                   6.75         -1.59
+C 5 x 20%, half if stretched          0                   28.61         20.86
+                                      1                   26.90         19.25
+                                      5                   23.78         16.32
+                                      10                  20.08         12.86
+                                      20                  15.76          8.81
+                                      50                   8.63          2.14
+D as C, IWM filter                    0                   24.84         18.42
+                                      1                   23.18         16.85
+                                      5                   20.15         13.98
+                                      10                  17.24         11.22
+                                      20                  13.47          7.66
+                                      50                   6.87          1.43
+E 3 x 1/3, half if stretched          0                   47.22         33.69
+                                      1                   44.08         30.83
+                                      5                   38.38         25.67
+                                      10                  31.72         19.63
+                                      20                  24.00         12.64
+                                      50                  11.75          1.58
+F as E, IWM filter                    0                   41.93         30.80
+                                      1                   38.90         28.01
+                                      5                   33.41         22.96
+                                      10                  28.17         18.13
+                                      20                  21.46         11.98
+                                      50                  10.24          1.69
+G as E, needs money                   0                   51.93         42.92
+                                      1                   48.69         39.87
+                                      5                   42.80         34.33
+                                      10                  35.92         27.87
+                                      20                  28.18         20.61
+                                      50                  15.92          9.15
+H as G, max 2 per theme               0                   52.46         43.45
+                                      1                   49.20         40.39
+                                      5                   43.29         34.84
+                                      10                  36.39         28.36
+                                      20                  28.62         21.07
+                                      50                  16.34          9.58
+I live plan: H, max 30% short, min $3 0                   38.82         30.93
+                                      1                   37.60         29.78
+                                      5                   31.64         24.18
+                                      10                  26.82         19.65
+                                      20                  21.63         14.77
+                                      50                  11.52          5.30
+
+OVERNIGHT LOSSES
+                                       trades <= -8%  trades <= -10%  trades <= -15%  trades <= -20%  trades <= -30%  worst night % of account  nights <= -5%  trades >= +20%
+plan                                                                                                                                                                         
+A 3 x 1/3                                         37              22               9               4               1                    -11.18             19              25
+B 5 x 20%                                         40              24               9               4               1                     -6.70              6              26
+C 5 x 20%, half if stretched                      40              24               9               4               1                     -6.70              2              26
+D as C, IWM filter                                31              19               6               2               1                     -4.32              0              24
+E 3 x 1/3, half if stretched                      37              22               9               4               1                    -11.18              6              25
+F as E, IWM filter                                29              18               6               2               1                     -6.03              4              23
+G as E, needs money                               30              19               8               3               1                     -9.46              4              24
+H as G, max 2 per theme                           30              19               8               3               1                     -9.46              4              24
+I live plan: H, max 30% short, min $3             28              17               8               3               1                     -9.46              4              14
+
+DO THE CHECKS ADD ANYTHING? gross bps per overnight hold, no stop (S&P 500: 10.3 / 21.0 / +7.3, t 3.9)
+                                       top5_no_checks  picks  picks_minus_top5    t
+plan                                                                               
+A 3 x 1/3                                       27.37  46.75             10.85 1.56
+B 5 x 20%                                       27.37  46.19              9.47 1.37
+C 5 x 20%, half if stretched                    27.37  46.19              9.47 1.37
+D as C, IWM filter                              31.20  50.25             10.45 1.32
+E 3 x 1/3, half if stretched                    27.37  46.75             10.85 1.56
+F as E, IWM filter                              31.20  51.87             12.17 1.53
+G as E, needs money                             27.37  78.23             25.49 2.62
+H as G, max 2 per theme                         27.37  78.61             25.54 2.62
+I live plan: H, max 30% short, min $3           27.37  58.10              9.74 0.90
+
+RETURN BY YEAR (%)
+          A      B      C      D      E      F      G      H      I  I 20% stop  SPY hold  IWM hold
+t                                                                                                  
+2017   58.3   30.5   19.5   19.5   36.6   36.6   34.6   34.6   34.6        34.6      20.1      14.2
+2018  -22.3  -14.5   -7.8   -7.5  -11.4  -11.0   -7.2   -7.2   -6.9        -5.2      -5.0     -11.1
+2019   21.9   13.7   11.4   -0.4   18.6   -1.2   30.0   30.0   20.3        20.1      31.1      25.4
+2020   91.5   56.9   53.6   37.0   86.6   64.1   99.5   99.5   93.3        91.3      18.5      20.2
+2021  389.9  187.3   99.0  102.8  182.5  192.2  194.9  194.9   70.9        72.0      28.6      14.3
+2022  -11.5   -7.1   -4.1   -1.2   -6.8   -2.0   -4.2   -4.2   -4.2        -4.2     -18.2     -20.5
+2023   47.3   36.0   28.2   13.4   41.4   15.2   41.8   44.4   32.5        32.4      26.2      16.8
+2024  130.0   67.5   50.5   49.6   91.4   91.4   98.6   96.0   85.6        84.0      24.9      11.4
+2025  190.5   95.5   65.7   67.0  120.7  130.2  116.0  120.2   85.1        81.7      17.7      12.7
+2026    6.0    0.8    3.2    3.2    8.1   10.5   12.4   13.5   17.7        17.7       8.9       9.6
+
+A 3 x 1/3: most-traded (trades, avg bps): MSTR 157 (+68), ROKU 120 (+18), HIMS 102 (-72), SMCI 99 (+56), NVAX 79 (+209), AMC 73 (+105), TTD 69 (-14), PLUG 67 (+158), AI 65 (+78), RH 64 (+17), BE 62 (-5), OSTK 58 (+54), IONQ 54 (+2), QBTS 54 (+210), RIOT 52 (+23)
+  worst trades: NKTR 2018-06-01 -31.1%, HIMS 2025-06-20 -25.0%, EXPR 2021-01-27 -24.7%, PTI 2018-10-18 -20.9%, EXPR 2021-01-25 -20.0%, KODK 2020-09-18 -16.3%, NNOX 2024-02-16 -15.9%, INO 2020-06-30 -15.6%
+B 5 x 20%: most-traded (trades, avg bps): MSTR 165 (+61), ROKU 120 (+16), HIMS 106 (-66), SMCI 100 (+56), NVAX 84 (+204), AMC 73 (+105), TTD 73 (-12), PLUG 71 (+170), RH 68 (+17), AI 68 (+73), IONQ 67 (+5), RIOT 65 (+11), BE 65 (-12), QBTS 63 (+180), OSTK 62 (+47)
+  worst trades: NKTR 2018-06-01 -31.1%, HIMS 2025-06-20 -25.0%, EXPR 2021-01-27 -24.7%, PTI 2018-10-18 -20.9%, EXPR 2021-01-25 -20.0%, KODK 2020-09-18 -16.3%, NNOX 2024-02-16 -15.9%, INO 2020-06-30 -15.6%
+C 5 x 20%, half if stretched: most-traded (trades, avg bps): MSTR 165 (+60), ROKU 120 (+15), HIMS 106 (-66), SMCI 100 (+56), NVAX 84 (+203), AMC 73 (+105), TTD 73 (-14), PLUG 71 (+170), RH 68 (+16), AI 68 (+73), IONQ 67 (+5), RIOT 65 (+11), BE 65 (-12), QBTS 63 (+180), OSTK 62 (+46)
+  worst trades: NKTR 2018-06-01 -31.1%, HIMS 2025-06-20 -25.0%, EXPR 2021-01-27 -24.7%, PTI 2018-10-18 -20.9%, EXPR 2021-01-25 -20.0%, KODK 2020-09-18 -16.3%, NNOX 2024-02-16 -15.9%, INO 2020-06-30 -15.6%
+D as C, IWM filter: most-traded (trades, avg bps): MSTR 150 (+63), HIMS 87 (-33), AMC 72 (+104), SMCI 69 (+68), ROKU 69 (-1), NVAX 68 (+190), PLUG 68 (+151), BE 67 (-14), RH 60 (+2), OSTK 60 (+44), IONQ 51 (+5), QBTS 50 (+191), AI 50 (+25), GME 47 (+731), AMD 45 (+69)
+  worst trades: NKTR 2018-06-01 -31.1%, EXPR 2021-01-27 -24.7%, EXPR 2021-01-25 -20.0%, KODK 2020-09-18 -16.3%, NNOX 2024-02-16 -15.9%, FUBO 2025-01-07 -15.4%, NVAX 2020-01-21 -14.8%, WW 2023-03-07 -14.2%
+E 3 x 1/3, half if stretched: most-traded (trades, avg bps): MSTR 157 (+67), ROKU 120 (+17), HIMS 102 (-72), SMCI 99 (+56), NVAX 79 (+209), AMC 73 (+105), TTD 69 (-15), PLUG 67 (+158), AI 65 (+78), RH 64 (+16), BE 62 (-5), OSTK 58 (+53), IONQ 54 (+2), QBTS 54 (+210), RIOT 52 (+23)
+  worst trades: NKTR 2018-06-01 -31.1%, HIMS 2025-06-20 -25.0%, EXPR 2021-01-27 -24.7%, PTI 2018-10-18 -20.9%, EXPR 2021-01-25 -20.0%, KODK 2020-09-18 -16.3%, NNOX 2024-02-16 -15.9%, INO 2020-06-30 -15.6%
+F as E, IWM filter: most-traded (trades, avg bps): MSTR 142 (+72), HIMS 84 (-36), AMC 72 (+105), ROKU 69 (+1), SMCI 69 (+69), PLUG 65 (+155), NVAX 64 (+199), BE 62 (-2), OSTK 56 (+51), RH 56 (+2), AI 47 (+28), GME 45 (+756), AMD 45 (+69), QBTS 41 (+233), IONQ 41 (+29)
+  worst trades: NKTR 2018-06-01 -31.1%, EXPR 2021-01-27 -24.7%, EXPR 2021-01-25 -20.0%, KODK 2020-09-18 -16.3%, NNOX 2024-02-16 -15.9%, FUBO 2025-01-07 -15.4%, NVAX 2020-01-21 -14.8%, WW 2023-03-07 -14.2%
+G as E, needs money: most-traded (trades, avg bps): MSTR 121 (+73), ROKU 104 (+20), NVAX 79 (+220), AMC 73 (+105), AI 68 (+73), PLUG 67 (+158), IONQ 66 (+8), OSTK 58 (+51), QBTS 57 (+195), AMD 45 (+69), GME 44 (+786), ASTS 44 (-75), RGTI 43 (-2), PENN 37 (+40), RIOT 36 (+5)
+  worst trades: NKTR 2018-06-01 -31.1%, EXPR 2021-01-27 -24.7%, PTI 2018-10-18 -20.9%, EXPR 2021-01-25 -20.0%, KODK 2020-09-18 -16.3%, NNOX 2024-02-16 -15.9%, INO 2020-06-30 -15.6%, FUBO 2025-01-07 -15.4%
+H as G, max 2 per theme: most-traded (trades, avg bps): MSTR 121 (+73), ROKU 104 (+20), NVAX 79 (+220), AMC 73 (+105), AI 67 (+77), PLUG 67 (+158), IONQ 60 (+22), OSTK 58 (+51), QBTS 53 (+191), AMD 45 (+69), GME 44 (+786), ASTS 44 (-75), RGTI 39 (-15), PENN 37 (+40), RIOT 36 (+5)
+  worst trades: NKTR 2018-06-01 -31.1%, EXPR 2021-01-27 -24.7%, PTI 2018-10-18 -20.9%, EXPR 2021-01-25 -20.0%, KODK 2020-09-18 -16.3%, NNOX 2024-02-16 -15.9%, INO 2020-06-30 -15.6%, FUBO 2025-01-07 -15.4%
+I live plan: H, max 30% short, min $3: most-traded (trades, avg bps): MSTR 121 (+73), ROKU 104 (+20), NVAX 72 (+220), PLUG 69 (+155), AMC 61 (+77), IONQ 60 (+22), QBTS 53 (+191), AI 53 (+94), OSTK 48 (+63), AMD 45 (+69), ASTS 44 (-75), RGTI 39 (-15), RIOT 37 (+4), PENN 37 (+40), NKTR 34 (-83)
+  worst trades: NKTR 2018-06-01 -31.1%, EXPR 2021-01-27 -24.7%, PTI 2018-10-18 -20.9%, EXPR 2021-01-25 -20.0%, KODK 2020-09-18 -16.3%, NNOX 2024-02-16 -15.9%, INO 2020-06-30 -15.6%, FUBO 2025-01-07 -15.4%
+
+Limits: quarterly membership; the earnings check uses SEC filings after the fact, so surprise announcements are
+avoided too (compare the 'earnings nights kept' rows); auction fills at the official prices, no market impact.
+The rules were chosen after about 200 tries on this same history: expect less than shown.
+Companies without cash flow figures (only the offering part of the needs-money rule): 0

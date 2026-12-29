@@ -1,0 +1,14 @@
+buy_day,ticker,kind,event
+2017-05-23,PBYI,announced event before the next open,FDA advisory committee May 24
+2017-09-08,NLNK,announced event before the next open,presentation Sep 9
+2017-11-08,NKTR,announced event before the next open,SITC presentation
+2018-06-01,NKTR,announced event before the next open,ASCO presentation Jun 2
+2020-08-27,VBIV,announced event before the next open,EASL Aug 27-29
+2024-09-12,SMMT,announced event before the next open,ESMO from Sep 13
+2024-09-13,SMMT,announced event before the next open,ESMO Sep 14 and 16
+2026-12-04,PRAX,announced event before the next open,AES Dec 4-8
+2018-12-03,GBT,meeting still running,ASH Dec 1-4
+2019-12-09,FTSV,meeting still running,ASH Dec 7-10
+2019-12-09,ARQL,meeting still running,ASH Dec 7-10
+2020-12-07,FATE,meeting still running,ASH Dec 5-8
+2023-12-11,IMGN,meeting still running,ASH Dec 9-12

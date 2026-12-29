@@ -1,0 +1,172 @@
+Overnight plan (0.3% + refill + market filter) on the RUSSELL 2000
+====================================================================
+
+Run 2026-12-28 16:23 | nights 2017-01-13 -> 2026-12-23 | IBKR fees, capital 180,000 | no stop unless named; stops fill with 0.5% slippage
+Members with prices: 95.5% of all member-days (about 1,884 stocks a day). The rest have no symbol or no Alpaca data.
+Symbols checked against the fund's own prices: 2,420; 56 did not match on some or all dates and are left out there; 26 of them replaced: ADCT, ALH, ALKT, BATL, BH.A, CCSI, CVGW, CZR, DBI, EAF, ETD, EXE, FIP, HOS, HR, ITGR, KNTK, KNX, MMED, MRX, PR, RPD, SAFE, SPB, TVTX, XPRO
+Stop replayed for 4,460 of 4,460 trades. Trades checked at the 15:45 price: 100% (the rest at the close). Nights with fewer than 5 ranked stocks: 0
+Incomplete downloads: none
+
+S&P 500 for comparison (documented): CAGR 29.3%, worst drawdown -9.2%, Sharpe 2.49, 23 bps per trade
+
+RESULTS (net of IBKR fees)
+                              trades  win_pct  avg_bps  median_bps  t_nightly  cagr  max_dd  sharpe  worst_pct  stops  expo_pct  cagr_half1  cagr_half2
+plan                                                                                                                                                   
+A 3 x 1/3                       3787    51.62    42.98        5.36       5.12 63.97  -30.25    1.63     -31.09      0     50.49       71.52       56.75
+B 5 x 20%                       4085    51.87    42.34        5.92       5.20 38.71  -18.87    1.65     -31.09      0     32.68       44.02       33.58
+C 5 x 20%, half if stretched    4085    51.87    42.34        5.92       5.80 29.49  -12.32    1.84     -31.09      0     24.71       32.62       26.43
+D as C, IWM filter              3472    51.64    46.38        5.14       5.58 25.63  -11.79    1.77     -31.09      0     20.99       26.98       24.30
+E 3 x 1/3, half if stretched    3787    51.62    42.97        5.36       5.67 47.77  -19.91    1.80     -31.09      0     38.34       51.76       43.87
+F as E, IWM filter              3206    51.59    48.08        5.24       5.59 42.41  -19.06    1.78     -31.09      0     32.48       43.57       41.25
+C, earnings nights kept         4438    51.94    40.98        6.44       5.41 30.62  -18.91    1.72     -53.60      0     26.81       31.46       29.78
+B, 8% stop                      4085    51.36    27.30        4.57       3.69 22.99  -21.01    1.17     -11.92    134     32.68       25.23       20.79
+C, 8% stop                      4085    51.36    27.30        4.57       4.24 18.98  -13.97    1.35     -11.92    134     24.71       19.34       18.63
+E, 8% stop                      3787    51.07    27.19        3.91       4.10 29.05  -22.74    1.30     -11.92    125     38.34       28.05       30.05
+B, 10% stop                     4085    51.65    35.63        5.09       4.68 31.58  -20.92    1.48     -13.11     68     32.68       34.05       29.16
+C, 10% stop                     4085    51.65    35.63        5.09       5.25 24.62  -13.61    1.67     -13.11     68     24.71       25.25       24.00
+E, 10% stop                     3787    51.39    35.86        4.77       5.12 38.92  -23.09    1.63     -13.11     64     38.34       38.44       39.40
+B, 15% stop                     4085    51.85    40.16        5.81       4.96 36.28  -18.77    1.58     -16.32     24     32.68       40.19       32.47
+C, 15% stop                     4085    51.85    40.16        5.81       5.58 27.63  -12.45    1.77     -16.32     24     24.71       29.21       26.08
+E, 15% stop                     3787    51.60    40.75        5.34       5.45 44.44  -20.11    1.73     -16.32     23     38.34       45.41       43.47
+B, 20% stop                     4085    51.87    42.25        5.92       5.19 38.61  -18.53    1.65     -20.98      9     32.68       44.13       33.30
+C, 20% stop                     4085    51.87    42.25        5.92       5.80 29.44  -12.32    1.84     -20.99      9     24.71       32.67       26.28
+E, 20% stop                     3787    51.62    42.87        5.36       5.67 47.67  -19.91    1.80     -20.98      9     38.34       51.85       43.60
+
+CAGR % WITH EXTRA TRADING COST per round trip (spread and price impact on top of fees)
+                              +0 bps  +5 bps  +10 bps  +20 bps  +30 bps
+plan                                                                   
+A 3 x 1/3                      63.97   53.89    44.43    27.20    12.01
+B 5 x 20%                      38.71   33.12    27.76    17.68     8.38
+C 5 x 20%, half if stretched   29.49   25.53    21.69    14.35     7.45
+D as C, IWM filter             25.63   22.36    19.17    13.04     7.22
+E 3 x 1/3, half if stretched   47.77   40.81    34.18    21.84    10.63
+F as E, IWM filter             42.41   36.71    31.24    20.94    11.45
+C, earnings nights kept        30.62   26.29    22.10    14.13     6.68
+B, 8% stop                     22.99   18.04    13.28     4.33    -3.92
+C, 8% stop                     18.98   15.34    11.81     5.06    -1.28
+E, 8% stop                     29.05   22.97    17.18     6.39    -3.40
+B, 10% stop                    31.58   26.29    21.20    11.63     2.81
+C, 10% stop                    24.62   20.81    17.11    10.05     3.41
+E, 10% stop                    38.92   32.38    26.15    14.54     4.00
+B, 15% stop                    36.28   30.79    25.52    15.61     6.48
+C, 15% stop                    27.63   23.73    19.94    12.71     5.91
+E, 15% stop                    44.44   37.64    31.16    19.10     8.14
+B, 20% stop                    38.61   33.03    27.68    17.60     8.31
+C, 20% stop                    29.44   25.48    21.64    14.30     7.41
+E, 20% stop                    47.67   40.72    34.10    21.77    10.56
+
+WHAT IT TRADES
+                              median_price  median_dollar_vol_m  size_vs_day_volume_p95  avg_bps_without_best_20  names  halted  delisted
+plan                                                                                                                                     
+A 3 x 1/3                            54.25               528.59                    1.30                    21.10    714       9         9
+B 5 x 20%                            53.26               516.39                    0.17                    22.03    731       9         9
+C 5 x 20%, half if stretched         53.26               516.39                    0.07                    22.03    731       9         9
+D as C, IWM filter                   52.89               530.65                    0.05                    23.33    670       9         9
+E 3 x 1/3, half if stretched         54.25               528.59                    0.38                    21.09    714       9         9
+F as E, IWM filter                   53.78               543.66                    0.26                    23.16    654       9         9
+C, earnings nights kept              52.95               513.29                    0.07                    20.75    781      11        11
+B, 8% stop                           53.26               516.39                    0.07                    10.12    731       9         9
+C, 8% stop                           53.26               516.39                    0.04                    10.12    731       9         9
+E, 8% stop                           54.25               528.59                    0.12                     8.71    714       9         9
+B, 10% stop                          53.26               516.39                    0.11                    17.37    731       9         9
+C, 10% stop                          53.26               516.39                    0.05                    17.37    731       9         9
+E, 10% stop                          54.25               528.59                    0.22                    16.20    714       9         9
+B, 15% stop                          53.26               516.39                    0.14                    20.36    731       9         9
+C, 15% stop                          53.26               516.39                    0.06                    20.35    731       9         9
+E, 15% stop                          54.25               528.59                    0.30                    19.42    714       9         9
+B, 20% stop                          53.26               516.39                    0.17                    21.94    731       9         9
+C, 20% stop                          53.26               516.39                    0.07                    21.93    731       9         9
+E, 20% stop                          54.25               528.59                    0.38                    20.99    714       9         9
+  size_vs_day_volume_p95 = position as % of the stock's whole-day dollar volume (95th percentile)
+  halted = no trading the next day, sold at the next open there was; delisted = never traded again, counted as 0%
+
+HOW MUCH RESTS ON THE BEST TRADES (CAGR %, after fees, and with 10 bps extra cost)
+                                           cagr +0 bps  cagr +10 bps
+plan                         without best                           
+A 3 x 1/3                    0                   63.99         44.44
+                             1                   57.65         38.86
+                             5                   45.99         28.60
+                             10                  37.61         21.23
+                             20                  27.10         12.01
+                             50                   9.06         -3.81
+B 5 x 20%                    0                   38.72         27.78
+                             1                   35.27         24.60
+                             5                   28.89         18.73
+                             10                  24.28         14.49
+                             20                  18.40          9.09
+                             50                   7.32         -1.07
+C 5 x 20%, half if stretched 0                   29.51         21.71
+                             1                   27.79         20.09
+                             5                   24.65         17.14
+                             10                  20.92         13.65
+                             20                  16.57          9.57
+                             50                   9.39          2.86
+D as C, IWM filter           0                   25.65         19.19
+                             1                   23.99         17.61
+                             5                   20.93         14.72
+                             10                  18.00         11.94
+                             20                  14.21          8.36
+                             50                   7.56          2.09
+E 3 x 1/3, half if stretched 0                   47.78         34.20
+                             1                   44.63         31.34
+                             5                   38.91         26.15
+                             10                  32.22         20.09
+                             20                  24.47         13.07
+                             50                  12.17          1.97
+F as E, IWM filter           0                   42.43         31.26
+                             1                   39.39         28.46
+                             5                   33.88         23.39
+                             10                  28.61         18.55
+                             20                  21.89         12.37
+                             50                  10.62          2.04
+
+OVERNIGHT LOSSES
+                              trades <= -8%  trades <= -10%  trades <= -15%  trades <= -20%  trades <= -30%  worst night % of account  nights <= -5%  trades >= +20%
+plan                                                                                                                                                                
+A 3 x 1/3                                37              22               9               4               1                    -11.18             19              25
+B 5 x 20%                                40              24               9               4               1                     -6.71              6              26
+C 5 x 20%, half if stretched             40              24               9               4               1                     -6.71              2              26
+D as C, IWM filter                       31              19               6               2               1                     -4.33              0              24
+E 3 x 1/3, half if stretched             37              22               9               4               1                    -11.18              6              25
+F as E, IWM filter                       29              18               6               2               1                     -6.04              5              23
+
+DO THE CHECKS ADD ANYTHING? gross bps per overnight hold, no stop (S&P 500: 10.3 / 21.0 / +7.3, t 3.9)
+                              top5_no_checks  picks  picks_minus_top5    t
+plan                                                                      
+A 3 x 1/3                              27.37  46.75             10.85 1.56
+B 5 x 20%                              27.37  46.19              9.47 1.37
+C 5 x 20%, half if stretched           27.37  46.19              9.47 1.37
+D as C, IWM filter                     31.20  50.25             10.45 1.32
+E 3 x 1/3, half if stretched           27.37  46.75             10.85 1.56
+F as E, IWM filter                     31.20  51.87             12.17 1.53
+
+RETURN BY YEAR (%)
+          A      B      C      D      E      F  SPY hold  IWM hold
+t                                                                 
+2017   59.6   32.5   21.5   21.5   38.0   38.1      20.1      14.2
+2018  -22.1  -13.6   -6.6   -6.4  -10.7  -10.3      -5.0     -11.1
+2019   23.4   16.0   13.7    0.6   20.3   -0.5      31.1      25.4
+2020   92.5   58.7   55.8   38.8   88.1   65.3      18.5      20.2
+2021  392.9  190.4  101.9  106.1  184.4  195.7      28.6      14.3
+2022  -11.6   -7.1   -4.1   -1.2   -6.8   -2.0     -18.2     -20.5
+2023   47.4   36.2   28.7   13.8   41.5   15.4      26.2      16.8
+2024  130.9   68.3   51.6   51.6   92.5   92.5      24.9      11.4
+2025  190.8   95.6   65.8   67.1  120.8  130.3      17.7      12.7
+2026    6.0    0.8    3.2    3.2    8.2   10.5       8.9       9.6
+
+A 3 x 1/3: most-traded (trades, avg bps): MSTR 157 (+68), ROKU 120 (+19), HIMS 102 (-72), SMCI 99 (+56), NVAX 79 (+209), AMC 73 (+105), TTD 69 (-12), PLUG 67 (+158), AI 65 (+78), RH 64 (+18), BE 62 (-5), OSTK 58 (+54), IONQ 54 (+2), QBTS 54 (+210), RIOT 52 (+23)
+  worst trades: NKTR 2018-06-01 -31.1%, HIMS 2025-06-20 -25.0%, EXPR 2021-01-27 -24.7%, PTI 2018-10-18 -20.9%, EXPR 2021-01-25 -20.0%, KODK 2020-09-18 -16.3%, NNOX 2024-02-16 -15.9%, INO 2020-06-30 -15.6%
+B 5 x 20%: most-traded (trades, avg bps): MSTR 165 (+61), ROKU 120 (+19), HIMS 106 (-66), SMCI 100 (+57), NVAX 84 (+205), AMC 73 (+105), TTD 73 (-10), PLUG 71 (+170), RH 68 (+20), AI 68 (+73), IONQ 67 (+5), RIOT 65 (+11), BE 65 (-12), QBTS 63 (+180), OSTK 62 (+49)
+  worst trades: NKTR 2018-06-01 -31.1%, HIMS 2025-06-20 -25.0%, EXPR 2021-01-27 -24.7%, PTI 2018-10-18 -20.9%, EXPR 2021-01-25 -20.0%, KODK 2020-09-18 -16.3%, NNOX 2024-02-16 -15.9%, INO 2020-06-30 -15.6%
+C 5 x 20%, half if stretched: most-traded (trades, avg bps): MSTR 165 (+61), ROKU 120 (+19), HIMS 106 (-66), SMCI 100 (+57), NVAX 84 (+205), AMC 73 (+105), TTD 73 (-10), PLUG 71 (+170), RH 68 (+20), AI 68 (+73), IONQ 67 (+5), RIOT 65 (+11), BE 65 (-12), QBTS 63 (+180), OSTK 62 (+49)
+  worst trades: NKTR 2018-06-01 -31.1%, HIMS 2025-06-20 -25.0%, EXPR 2021-01-27 -24.7%, PTI 2018-10-18 -20.9%, EXPR 2021-01-25 -20.0%, KODK 2020-09-18 -16.3%, NNOX 2024-02-16 -15.9%, INO 2020-06-30 -15.6%
+D as C, IWM filter: most-traded (trades, avg bps): MSTR 150 (+65), HIMS 87 (-33), AMC 72 (+105), SMCI 69 (+69), ROKU 69 (+3), NVAX 68 (+192), PLUG 68 (+152), BE 67 (-14), RH 60 (+7), OSTK 60 (+47), IONQ 51 (+5), QBTS 50 (+191), AI 50 (+25), GME 47 (+732), AMD 45 (+69)
+  worst trades: NKTR 2018-06-01 -31.1%, EXPR 2021-01-27 -24.7%, EXPR 2021-01-25 -20.0%, KODK 2020-09-18 -16.3%, NNOX 2024-02-16 -15.9%, FUBO 2025-01-07 -15.4%, NVAX 2020-01-21 -14.8%, WW 2023-03-07 -14.2%
+E 3 x 1/3, half if stretched: most-traded (trades, avg bps): MSTR 157 (+68), ROKU 120 (+19), HIMS 102 (-72), SMCI 99 (+56), NVAX 79 (+209), AMC 73 (+105), TTD 69 (-12), PLUG 67 (+158), AI 65 (+78), RH 64 (+18), BE 62 (-5), OSTK 58 (+54), IONQ 54 (+2), QBTS 54 (+210), RIOT 52 (+23)
+  worst trades: NKTR 2018-06-01 -31.1%, HIMS 2025-06-20 -25.0%, EXPR 2021-01-27 -24.7%, PTI 2018-10-18 -20.9%, EXPR 2021-01-25 -20.0%, KODK 2020-09-18 -16.3%, NNOX 2024-02-16 -15.9%, INO 2020-06-30 -15.6%
+F as E, IWM filter: most-traded (trades, avg bps): MSTR 142 (+72), HIMS 84 (-36), AMC 72 (+105), ROKU 69 (+3), SMCI 69 (+69), PLUG 65 (+155), NVAX 64 (+200), BE 62 (-2), OSTK 56 (+52), RH 56 (+4), AI 47 (+28), GME 45 (+756), AMD 45 (+69), QBTS 41 (+233), IONQ 41 (+29)
+  worst trades: NKTR 2018-06-01 -31.1%, EXPR 2021-01-27 -24.7%, EXPR 2021-01-25 -20.0%, KODK 2020-09-18 -16.3%, NNOX 2024-02-16 -15.9%, FUBO 2025-01-07 -15.4%, NVAX 2020-01-21 -14.8%, WW 2023-03-07 -14.2%
+
+Limits: quarterly membership; the earnings check uses SEC filings after the fact, so surprise announcements are
+avoided too (compare the 'earnings nights kept' rows); auction fills at the official prices, no market impact.
+The sizes, limits and half-size rule were chosen after about 70 tries on this same history: expect less than shown.
