@@ -36,6 +36,14 @@ full description in the Bassem_finance project doc overnight-plan-0.3-refill-spy
   4. Sell everything at the next open: MKT order, time-in-force OPG, before 9:28 New York.
   5. Safety stop: right after each buy fills, a sell STOP at the fill price x 0.92 (8% below), with
      "trigger outside regular trading hours" on, in the same OCA group as the OPG sell.
+  Candle rules (both on in the 4-value plan since 30 Dec 2026): a stock is skipped like any failed check, and the next
+  rank up to 5 fills the slot, when
+     --skip-hanging-man : lower wick at least 40% of today's range AND price above the highest high of the previous
+                          20 trading days
+     --skip-gap 2       : today's open is 2 or more normal daily ranges above yesterday's close (normal = average true
+                          range % of the previous 20 days)
+     Logged: lower_wick_pct, high20, hanging_man, gap_x, decision_no_skips (the decision without these two rules, so
+     --review can compare). --warn-hanging-man only warns. Backtest: sections 3.16 and 3.19 of the project doc.
 
 Same data, earnings checks, HTML report and phone alert as the current plan (live_picker.py); only the
 picking rule differs. Each setting has its own log (overnight_gap/live_picks_g2refill<tag>.csv) and HTML
@@ -83,6 +91,12 @@ NDX_NOTE = ("~27 bps before costs (S&P 500 + Nasdaq-100, backtest 2016-2026; mos
 NOTES = {(5, 0.25): "~22 bps before costs (0.25% + refill, full test 2016-2026)",
          (5, 0.5): "~23 bps before costs (0.5% + refill, full test 2016-2026)"}
 FILTER_NAMES = {0: "off", 1: "on", 2: "on, SPY slightly below its average", 3: "bounce night"}
+HM_WICK = 40.0         # hanging man: lower wick at least this % of today's range ...
+HM_DAYS = 20           # ... and price above the highest high of this many previous trading days
+GAP_DAYS = 20          # opening gap is measured in average true ranges of this many previous trading days
+SKIP_GAP_PLAN = 2.0    # the plan's gap limit (--skip-gap)
+SKIPS_NOTE = ("~24 bps before costs (0.3% + refill + SPY filter + candle rules, S&P 500, backtest 2016-2026; "
+              "the candle rules were chosen on that same history)")
 UNIVERSES = {"sp500": "S&P 500", "sp500+ndx": "S&P 500 + Nasdaq-100"}
 NDX_TABLE = os.path.join(HERE, "nasdaq100_table.csv")
 NDX_FALLBACK_URL = "https://raw.githubusercontent.com/unliftedq/index-constitution/main/latest/nasdaq100.csv"
@@ -258,10 +272,11 @@ def spy_status(sf, today):
 # Picks
 # ----------------------------------------------------------------------------
 def make_picks_g2(hist, live, earnings, today, slots=SLOTS, max_rank=MAX_RANK, min_up=MIN_UP, rank_max_beta=3.0,
-                  sf=None, spy_adj=None):
+                  sf=None, spy_adj=None, bars=None, skip_gap=0.0, skip_hm=False):
     """The live picker's checks for the top `max_rank`, then: first `slots` names that pass every check,
     with 'green' replaced by 'at least min_up % above today's open'. sf = SPY filter settings (None = old rule);
-    spy_adj = dividend-adjusted SPY closes before today for the filter (None = hist['SPY'], unadjusted)."""
+    spy_adj = dividend-adjusted SPY closes before today for the filter (None = hist['SPY'], unadjusted);
+    bars = recent_bars() for the candle rules (None = not used), skip_gap / skip_hm switch each rule on."""
     sf = sf or dict(spy_band=SPY_BAND, below_beta=BELOW_BETA, bounce_pct=BOUNCE_PCT, bounce_days=BOUNCE_DAYS,
                     bounce_max_below=BOUNCE_MAX_BELOW, intraday_beta=INTRADAY_BETA, young_sma_days=YOUNG_SMA_DAYS)
     market_ok, spy, tbl = lp.make_picks(hist, live, earnings, today, top=max_rank, max_beta=None,
@@ -282,7 +297,14 @@ def make_picks_g2(hist, live, earnings, today, slots=SLOTS, max_rank=MAX_RANK, m
         tbl.attrs["spy_filter"] = f
     tbl["up_pct"] = 100 * (tbl["last"] / tbl["open"] - 1)
     tbl["strong"] = tbl["up_pct"] >= min_up
-    decisions, n_buy = [], 0
+    if bars is not None:
+        tbl = add_candle_checks(tbl, bars)
+
+    def decide(why, n):
+        if why:
+            return "skip: " + ", ".join(why), n
+        return ("BUY", n + 1) if n < slots else (f"pass, not needed ({slots} slots full)", n)
+    decisions, base, n_buy, n_base = [], [], 0, 0
     for t, r in tbl.iterrows():
         why = []
         if not market_ok:
@@ -296,16 +318,88 @@ def make_picks_g2(hist, live, earnings, today, slots=SLOTS, max_rank=MAX_RANK, m
         if market_ok and beta_cap is not None and not (r["beta"] <= beta_cap):
             why.append("beta unknown" if pd.isna(r["beta"]) else
                        f"beta {r['beta']:.2f} > {beta_cap:g} (SPY filter {spy['filter']['value']})")
-        if why:
-            decisions.append("skip: " + ", ".join(why))
-        elif n_buy < slots:
-            n_buy += 1
-            decisions.append("BUY")
-        else:
-            decisions.append(f"pass, not needed ({slots} slots full)")
+        d0, n_base = decide(why, n_base)                    # without the candle rules (logged for comparison)
+        base.append(d0)
+        if bars is not None and skip_hm and r["hanging_man"] == 1:
+            why.append(f"hanging man (lower wick {r['lower_wick_pct']:.0f}% of range, above {HM_DAYS}-day high)")
+        if bars is not None and skip_gap > 0 and r["gap_x"] >= skip_gap - 1e-9:
+            why.append(f"big gap up ({r['gap_x']:.1f}x normal range, limit {skip_gap:g}x)")
+        d, n_buy = decide(why, n_buy)
+        decisions.append(d)
     tbl["decision"] = decisions
+    if bars is not None and (skip_hm or skip_gap > 0):
+        tbl["decision_no_skips"] = base
     tbl.attrs["top"] = max_rank
     return market_ok, spy, tbl
+
+
+def recent_bars(tickers, today):
+    """{ticker: daily Open/High/Low/Close of the last ~3 months, today not included} (Yahoo, split-adjusted)."""
+    import yfinance as yf
+    raw = yf.download(list(tickers), period="3mo", interval="1d", auto_adjust=False, group_by="column",
+                      threads=True, progress=False)
+    raw.index = pd.to_datetime(raw.index).tz_localize(None)
+    raw = raw[raw.index.date < today]
+    out = {}
+    for t in tickers:
+        try:
+            out[t] = pd.DataFrame({c: raw[c][t] if isinstance(raw[c], pd.DataFrame) else raw[c]
+                                   for c in ("Open", "High", "Low", "Close")}).dropna()
+        except KeyError:
+            pass
+    return out
+
+
+def add_candle_checks(tbl, bars):
+    """Columns for the two candle rules, for every row (decisions are made in make_picks_g2):
+      lower_wick_pct, high20, hanging_man : lower wick >= HM_WICK % of today's range AND price above the highest
+                                            high of the previous HM_DAYS trading days
+      gap_x : (today's open / previous close - 1) / average true range % of the previous GAP_DAYS trading days
+    Empty = could not be checked (missing data); such a stock is NOT skipped, the report says so."""
+    hi = pd.to_numeric(tbl["high"], errors="coerce") if "high" in tbl else pd.Series(np.nan, index=tbl.index)
+    lo = pd.to_numeric(tbl["low"], errors="coerce") if "low" in tbl else pd.Series(np.nan, index=tbl.index)
+    rng = (hi - lo).where(hi > lo)
+    tbl["lower_wick_pct"] = 100 * (tbl[["open", "last"]].min(axis=1) - lo) / rng
+    high20, gap_x = [], []
+    for t, r in tbl.iterrows():
+        b = bars.get(t)
+        high20.append(float(b["High"].iloc[-HM_DAYS:].max()) if b is not None and len(b) >= HM_DAYS else np.nan)
+        if b is None or len(b) < GAP_DAYS + 1:
+            gap_x.append(np.nan)
+            continue
+        pc = b["Close"].shift(1)
+        tr = pd.concat([b["High"] - b["Low"], (b["High"] - pc).abs(), (b["Low"] - pc).abs()], axis=1).max(axis=1)
+        atr = (tr / pc).iloc[-GAP_DAYS:].mean()
+        gap_x.append((r["open"] / b["Close"].iloc[-1] - 1) / atr if atr > 0 else np.nan)
+    tbl["high20"], tbl["gap_x"] = high20, gap_x
+    known = tbl["lower_wick_pct"].notna() & tbl["high20"].notna()
+    hit = (tbl["lower_wick_pct"] >= HM_WICK - 1e-9) & (tbl["last"] > tbl["high20"])
+    tbl["hanging_man"] = np.where(known, hit.astype(float), np.nan)
+    return tbl
+
+
+def candle_notes(tbl, skip_gap=0.0, skip_hm=False):
+    """Report / phone lines: what the candle rules skipped, warnings only (rule off), and missing data."""
+    notes, short = [], []
+    if "decision_no_skips" in tbl:
+        for t, r in tbl[(tbl["decision_no_skips"] == "BUY") & (tbl["decision"] != "BUY")].iterrows():
+            why = r["decision"].replace("skip: ", "")
+            notes.append(f"{t} would have been a BUY without the candle rules - skipped: {why}")
+            short.append(f"{t} ({why})")
+    passed = tbl[~tbl["decision"].str.startswith("skip")]
+    if not skip_hm:
+        for t, r in passed[passed["hanging_man"] == 1].iterrows():
+            notes.append(f"{t} hanging man ({'BUY' if r['decision'] == 'BUY' else 'not bought'}): lower wick "
+                         f"{r['lower_wick_pct']:.0f}% of today's range, price {r['last']:.2f} above the {HM_DAYS}-day high "
+                         f"{r['high20']:.2f}. For information only, the pick is unchanged.")
+    unknown = passed.index[passed["hanging_man"].isna() | (passed["gap_x"].isna() if skip_gap > 0 else False)]
+    if len(unknown):
+        notes.append(f"candle rules could NOT be checked for {', '.join(unknown)} (missing data) - not skipped, "
+                     "check the chart yourself")
+        short.append(f"candle check missing: {', '.join(unknown)}")
+    tbl.attrs["warnings"] = notes
+    tbl.attrs["warn_short"] = "Candle rules: " + "; ".join(short) if short else ""
+    return tbl
 
 
 def refill_note(tbl, slots):
@@ -315,7 +409,7 @@ def refill_note(tbl, slots):
     return f"Refill from ranks {slots + 1}-{int(tbl['rank'].max())}: {', '.join(refill)}" if refill else ""
 
 
-def rules_html(slots, max_rank, min_up, sf=None):
+def rules_html(slots, max_rank, min_up, sf=None, skip_gap=0.0, skip_hm=False):
     if sf and filter_on(sf):
         mkt = (f"SPY filter: switch ON above SMA200, OFF at {sf['spy_band']:g}%+ below, unchanged in between; "
                f"value 1 = ON and above (beta &le; 3), 2 = ON and up to {sf['spy_band']:g}% below "
@@ -330,7 +424,9 @@ def rules_html(slots, max_rank, min_up, sf=None):
     return (f"Rules (G2 + refill): {mkt}Leave out stocks with beta &gt; 3, rank the S&amp;P 500 by dollar volume, "
             f"go down ranks 1-{max_rank} and buy the first {slots} that pass: {chk}, "
             f"no earnings today or next trading day, price at least {min_up:g}% above today's open"
-            + (", within tonight's beta limit" if sf and filter_on(sf) else "") + ". "
+            + (", within tonight's beta limit" if sf and filter_on(sf) else "")
+            + (f", not a hanging man (lower wick {HM_WICK:g}%+ of the range at a new {HM_DAYS}-day high)" if skip_hm else "")
+            + (f", opening gap under {skip_gap:g}x the normal daily range" if skip_gap > 0 else "") + ". "
             f"Ranks {slots + 1}-{max_rank} only fill slots left empty by ranks 1-{slots}.")
 
 
@@ -358,6 +454,13 @@ def main():
                          "instead of failing the 200-day check (default 0 = off; plan: 60)")
     ap.add_argument("--universe", choices=list(UNIVERSES), default="sp500",
                     help="stocks to rank: sp500 (default) or sp500+ndx (S&P 500 plus Nasdaq-100 members)")
+    ap.add_argument("--warn-hanging-man", action="store_true",
+                    help="show and log a hanging-man warning (never changes the picks; plan: on)")
+    ap.add_argument("--skip-hanging-man", action="store_true",
+                    help="skip hanging-man stocks; the next rank fills the slot (plan: on)")
+    ap.add_argument("--skip-gap", type=float, default=0.0,
+                    help=f"skip stocks that opened this many normal daily ranges above yesterday's close "
+                         f"(default 0 = off; plan: {SKIP_GAP_PLAN:g})")
     ap.add_argument("--spy-status", action="store_true", help="only print the SPY filter state (works any time)")
     ap.add_argument("--rank-max-beta", type=float, default=3.0)
     ap.add_argument("--stop-pct", type=float, default=8.0, help="safety stop below the fill, %% (0 = off)")
@@ -372,7 +475,10 @@ def main():
     if a.capital is None:
         a.capital = float(os.environ.get("OVERNIGHT_CAPITAL", 0) or lp.DEFAULT_CAPITAL)
     sf = spy_settings(a)
-    tag = variant_tag(a.max_rank, a.min_up, sf) + ("_ndx" if a.universe == "sp500+ndx" else "")
+    skips_plan = a.skip_hanging_man and a.skip_gap == SKIP_GAP_PLAN
+    skip_tag = "_skips" if skips_plan else (("_hm" if a.skip_hanging_man else "")
+                                            + (f"_gap{a.skip_gap:g}" if a.skip_gap > 0 else ""))
+    tag = variant_tag(a.max_rank, a.min_up, sf) + skip_tag + ("_ndx" if a.universe == "sp500+ndx" else "")
     log_path = LOG_PATH.replace(".csv", f"{tag}.csv")
     if a.spy_status:
         return spy_status(sf, dt.datetime.now(lp.NY).date())
@@ -381,9 +487,10 @@ def main():
               + (" + SPY filter" if filter_on(sf) else "") + (" + Nasdaq-100" if a.universe == "sp500+ndx" else "")
               + f" ({os.path.basename(log_path)})")
         note = (BACKTEST_NOTE if not tag else SPYFILTER_NOTE if tag == "_spyfilter" else NDX_NOTE if tag == "_spyfilter_ndx"
+                else SKIPS_NOTE if tag in ("_spyfilter_skips", "_spyfilter_skips_ndx")
                 else NOTES.get((a.max_rank, a.min_up), "not in the full test"))
         return lp.review(a.cost_bps, log_path=log_path, backtest_note=note)
-    tested = tag in ("", "_spyfilter", "_spyfilter_ndx")
+    tested = tag in ("", "_spyfilter", "_spyfilter_ndx", "_spyfilter_skips", "_spyfilter_skips_ndx")
 
     now_ny = dt.datetime.now(lp.NY)
     today = now_ny.date()
@@ -430,10 +537,21 @@ def main():
             earnings.setdefault(t2, v)
         market_ok, spy, tbl = make_picks_g2(*args)
     earn_src += f" + Yahoo (top {a.max_rank})"
+    candles = a.skip_hanging_man or a.skip_gap > 0 or a.warn_hanging_man
+    if candles:
+        try:
+            bars = recent_bars(list(tbl.index), today)
+        except Exception as e:                                       # missing data must never stop the picks
+            print(f"  Daily bars for the candle rules failed ({type(e).__name__}: {e})")
+            bars = {}
+        market_ok, spy, tbl = make_picks_g2(*args, bars=bars, skip_gap=a.skip_gap, skip_hm=a.skip_hanging_man)
 
     tbl = lp.add_shares(tbl, a.capital, SLOTS, a.stop_pct)
+    if candles:
+        tbl = candle_notes(tbl, a.skip_gap, a.skip_hanging_man)
     source = live.attrs.get("source", "")
-    base = (f"{LABEL} + SPY filter" if filter_on(sf) else LABEL) + (" + Nasdaq-100" if a.universe == "sp500+ndx" else "")
+    base = (f"{LABEL} + SPY filter" if filter_on(sf) else LABEL) + (" + candle rules" if a.skip_hanging_man or a.skip_gap > 0 else "") + (
+        " + Nasdaq-100" if a.universe == "sp500+ndx" else "")
     label = base if tested else f"{base} (ranks 1-{a.max_rank}, +{a.min_up:g}% from open)"
     if filter_on(sf):
         label += f" [filter {spy['filter']['value']}]"
@@ -450,6 +568,9 @@ def main():
             log_extra = dict(spy_filter=f["value"], spy_switch=int(f["switch_now"]), spy_vs_sma200_pct=100 * f["dist"],
                              spy_vs_low_pct=100 * f["bounce"],
                              beta_limit=sf["below_beta"] if f["value"] in (2, 3) else a.rank_max_beta)
+        if candles:
+            log_extra = {**(log_extra or {}), **{c: tbl[c].tolist() for c in (
+                "lower_wick_pct", "high20", "hanging_man", "gap_x", "decision_no_skips") if c in tbl}}
         lp.log_run(tbl, now_ny, source, market_ok, log_path=log_path, extra=log_extra)
         print(f"\nLogged to {log_path}")
     html_ok = False
@@ -457,7 +578,7 @@ def main():
         try:
             lp.build_html(tbl, market_ok, spy, now_ny, source, earn_src, a.capital, SLOTS, notify_phone=a.notify,
                           label=label, file_prefix=FILE_PREFIX + tag,
-                          rules_html=rules_html(SLOTS, a.max_rank, a.min_up, sf))
+                          rules_html=rules_html(SLOTS, a.max_rank, a.min_up, sf, a.skip_gap, a.skip_hanging_man))
             html_ok = True
         except Exception as e:
             print(f"HTML report failed ({type(e).__name__}: {e}) - the picks above are still valid")

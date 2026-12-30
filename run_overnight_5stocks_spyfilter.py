@@ -8,16 +8,17 @@ Plan (Bassem_finance project doc: overnight-plan-0.3-refill-spy-hysteresis.md):
               (bounce night, does not change the switch) -> trade, beta <= 2
     value 0 = anything else                      -> no trades
   Then rank by dollar volume (beta <= 3), go down ranks 1-5, buy the first 3 that are above their own 200-day
-  average, have no earnings today/next trading day, are at least 0.3% above today's open, and are within
-  tonight's beta limit. MOC buy before 15:50 NY, OPG sell at the next open, 8% stop (OCA with the OPG sell).
+  average, have no earnings today/next trading day, are at least 0.3% above today's open, are within
+  tonight's beta limit, and pass the two candle rules (30 Dec 2026): not a hanging man, and no opening gap up of 2 or
+  more normal daily ranges. A skipped stock's slot goes to the next rank (up to 5). MOC buy before 15:50 NY, OPG sell at the next open, 8% stop (OCA with the OPG sell).
 
 Edit the settings below to change the plan. Command-line flags still win, e.g.
    python run_overnight_5stocks_spyfilter.py --notify
    python run_overnight_5stocks_spyfilter.py --spy-status      # SPY filter state only (any time, weekends too)
    python run_overnight_5stocks_spyfilter.py --review          # paper-trading results so far
-Its own log (overnight_gap/live_picks_g2refill_spyfilter_ndx.csv with UNIVERSE = "sp500+ndx",
-live_picks_g2refill_spyfilter.csv with "sp500") and HTML report
-(reports/overnight_g2refill_picks_spyfilter_ndx_<date>_<time>.html), so it runs side by side with
+Its own log (overnight_gap/live_picks_g2refill_spyfilter_skips_ndx.csv with UNIVERSE = "sp500+ndx",
+live_picks_g2refill_spyfilter_skips.csv with "sp500"; before the candle rules it was ..._spyfilter_ndx.csv) and HTML report
+(reports/overnight_g2refill_picks_spyfilter_skips_ndx_<date>_<time>.html), so it runs side by side with
 run_overnight_5stocks_percentAbove.py (old SPY rule) and run_overnight_top_green_picks.py (current plan).
 Changing any setting gives it a different log name, so results never mix.
 """
@@ -32,6 +33,8 @@ BOUNCE_DAYS = 10
 BOUNCE_MAX_BELOW = 1.5  # bounce night only while SPY is at most this % below its 200-day average
 INTRADAY_BETA = True    # no daily beta yet (under 60 days, e.g. a recent IPO)? estimate it from 15-minute returns
 YOUNG_SMA_DAYS = 60     # under 200 days of history: use the average of all closes so far (needs this many; 0 = off)
+SKIP_HANGING_MAN = True # skip a stock whose lower wick is 40%+ of today's range at a new 20-day high (False = only warn)
+SKIP_GAP = 2            # skip a stock that opened this many normal daily ranges above yesterday's close (0 = off)
 UNIVERSE = "sp500+ndx"  # stocks to rank: "sp500" or "sp500+ndx" (S&P 500 plus Nasdaq-100 members)
 # -----------------------------------------------------------------------------
 
@@ -42,11 +45,13 @@ import sys
 for flag, value in (("--min-up", MIN_UP), ("--max-rank", MAX_RANK), ("--capital", CAPITAL),
                     ("--spy-band", SPY_BAND), ("--below-beta", BELOW_BETA_MAX), ("--bounce-pct", BOUNCE_PCT),
                     ("--bounce-days", BOUNCE_DAYS), ("--bounce-max-below", BOUNCE_MAX_BELOW),
-                    ("--young-sma-days", YOUNG_SMA_DAYS), ("--universe", UNIVERSE)):
+                    ("--young-sma-days", YOUNG_SMA_DAYS), ("--universe", UNIVERSE),
+                    ("--skip-gap", SKIP_GAP)):
     if value is not None and flag not in sys.argv:
         sys.argv += [flag, str(value)]
 if INTRADAY_BETA and "--intraday-beta" not in sys.argv:
     sys.argv.append("--intraday-beta")
+sys.argv.append("--skip-hanging-man" if SKIP_HANGING_MAN else "--warn-hanging-man")
 
 runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)),
                             "overnight_gap", "live_picker_g2refill.py"),

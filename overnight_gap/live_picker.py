@@ -147,6 +147,11 @@ def _snap_rows(vol_snap, price_snap, symbols, today):
             continue                                  # no bar for today (yet)
         last = (p.get("latestTrade") or {}).get("p") or db.get("c")
         rows[t] = dict(open=float(db["o"]), last=float(last), volume=float(db["v"]))
+        pb = p.get("dailyBar") or {}                  # real-time feed's bar: today's high/low without the 15-min delay
+        if not pb or pd.Timestamp(pb["t"]).tz_convert(NY).date() != today:
+            pb = db
+        rows[t]["high"] = max(float(x) for x in (db.get("h"), pb.get("h"), last, db["o"]) if x)
+        rows[t]["low"] = min(float(x) for x in (db.get("l"), pb.get("l"), last, db["o"]) if x)
     return pd.DataFrame.from_dict(rows, orient="index")
 
 
@@ -194,6 +199,7 @@ def live_yahoo(symbols, today):
     df = pd.DataFrame({"open": raw["Open"].iloc[-1], "last": raw["Close"].iloc[-1],
                        "volume": raw["Volume"].iloc[-1]}).dropna()
     df = df[df["volume"] > 0]
+    df["high"], df["low"] = raw["High"].iloc[-1].reindex(df.index), raw["Low"].iloc[-1].reindex(df.index)
     df.attrs["source"] = "Yahoo (live daily bar)"
     return df
 
@@ -463,6 +469,8 @@ def format_report(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots,
                      ", ".join(f"{t} (beta {b:.1f}, ${dv / 1e9:.1f}B)" for t, b, dv in exc))
     for note in tbl.attrs.get("beta_notes", []):
         lines.append("Estimate: " + note)
+    for note in tbl.attrs.get("warnings", []):           # candle rules: skipped buys, warnings, missing data
+        lines.append("NOTE: " + note)
     buys = tbl[tbl["decision"] == "BUY"]
     lines.append("")
     if buys.empty:
@@ -564,6 +572,8 @@ def _summary_card_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, s
                + ", ".join(f"{_h.escape(t)} (beta {b:.1f}, ${dv / 1e9:.1f}B)" for t, b, dv in tbl.attrs.get("excluded", []))
                + "</p>" if tbl.attrs.get("excluded") else "")
             + "".join(f'<p class="runinfo">Estimate: {_h.escape(n)}</p>' for n in tbl.attrs.get("beta_notes", []))
+            + "".join(f'<p class="runinfo" style="color:#f39c12;font-weight:600">NOTE: {_h.escape(n)}</p>'
+                      for n in tbl.attrs.get("warnings", []))
             + f'<p class="runinfo">{orders}</p>'
             + (f'<p class="note">{rules_html} The BUY / WATCH / WAIT badges on the cards below are the v2 swing-setup '
                "signals, not the overnight decision.</p></section>" if rules_html else
@@ -590,6 +600,8 @@ def _summary_lite_html(tbl, market_ok, spy, now_ny, capital, card_id, label="Ove
               "sell all at the next open (MKT, OPG)."
               + (f" Stop {tbl.attrs.get('stop_pct', 0):g}% below each fill, outside RTH, OCA with the OPG sell."
                  if _stop_line(tbl) else ""))
+    lines += "".join(f'<p style="color:#f39c12;font-weight:600">NOTE: {_h.escape(n)}</p>'
+                     for n in tbl.attrs.get("warnings", []))
     mkt = "OK" if market_ok else "NO TRADES TONIGHT"
     if spy.get("filter_short"):
         mkt += " | " + _h.escape(spy["filter_short"])
@@ -675,6 +687,8 @@ def build_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots, no
             buys = tbl[tbl["decision"] == "BUY"]
             msg = (f"BUY {', '.join((f'{t} {int(r.shares)}' if capital else t) + (f' stop~{r.stop_price:.2f}' if r.stop_price == r.stop_price else '') for t, r in buys.iterrows())} at the close; "
                    "sell at the next open; stops outside RTH, OCA with OPG" if len(buys) else "No buys tonight")
+            if tbl.attrs.get("warn_short"):
+                msg += " | " + tbl.attrs["warn_short"]
             v2.send_ntfy_file(lite or path, title=f"{label} {now_ny:%d %b %H:%M} NY", message=msg,
                               tags="moneybag", priority="high" if len(buys) else "default")
         return path
@@ -693,6 +707,10 @@ def review(cost_bps, log_path=None, backtest_note="~22 bps before costs (top 3, 
     log = pd.read_csv(log_path)
     log = log[log["run_ts_ny"] == log.groupby("date")["run_ts_ny"].transform("max")]   # last run per day
     buys = log[log["decision"] == "BUY"].copy()
+    if "decision_no_skips" in log.columns:               # also follow what the candle rules skipped
+        buys = log[(log["decision"] == "BUY") | (log["decision_no_skips"] == "BUY")].copy()
+        buys["group"] = np.where(buys["decision"] != "BUY", "skipped",
+                                 np.where(buys["decision_no_skips"] == "BUY", "bought", "replacement"))
     if buys.empty:
         print("No BUY picks logged yet.")
         return
@@ -713,18 +731,37 @@ def review(cost_bps, log_path=None, backtest_note="~22 bps before costs (top 3, 
         c, o = close.at[d, t], opn.at[after[0], t]
         rows.append(dict(date=d.date(), ticker=t, picked_at=r["last"], close=c, next_open=o,
                          drift_pct=100 * (c / r["last"] - 1), overnight_pct=100 * (o / c - 1)))
+        if "hanging_man" in buys.columns:
+            rows[-1]["hanging_man"] = r["hanging_man"]
+        if "group" in buys.columns:
+            rows[-1]["group"] = r["group"]
     if not rows:
         print("No completed trades yet (the exit is at the next open).")
         return
     res = pd.DataFrame(rows)
     res["net_bps"] = 100 * res["overnight_pct"] - cost_bps
     print(res.to_string(index=False, float_format=lambda v: f"{v:,.2f}"))
+    if "group" in res.columns:
+        print("\nCandle rules (hanging man, big gap):")
+        for g, name in (("skipped", "skipped (NOT bought)"), ("replacement", "bought instead (refill)")):
+            x = res[res["group"] == g]["overnight_pct"]
+            print(f"  {name}: {len(x)} trades" + (f" | lost {100 * (x < 0).mean():.0f}% | avg {100 * x.mean():.1f} bps "
+                                                  f"before costs" if len(x) else ""))
+        res = res[res["group"] != "skipped"]
+        if res.empty:
+            print("No completed buys yet.")
+            return
     n = len(res)
     print(f"\n{n} trades | win {100 * (res.overnight_pct > 0).mean():.0f}% | "
           f"avg {100 * res.overnight_pct.mean():.1f} bps before costs, {res.net_bps.mean():.1f} after "
           f"{cost_bps:g} bps | backtest: {backtest_note}")
     print(f"Price drift from your pick time to the official close: avg {res.drift_pct.mean():+.2f}% "
           "(the MOC fill is the close, so this is not a cost - just how much prices move after the scan)")
+    if "group" not in res.columns and "hanging_man" in res.columns and res["hanging_man"].notna().any():
+        for v, name in ((1, "hanging man (warned)"), (0, "no hanging man")):
+            g = res[res["hanging_man"] == v]["overnight_pct"]
+            if len(g):
+                print(f"  {name}: {len(g)} trades | lost {100 * (g < 0).mean():.0f}% | avg {100 * g.mean():.1f} bps before costs")
 
 
 # ----------------------------------------------------------------------------
