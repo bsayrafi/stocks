@@ -429,6 +429,12 @@ def _est(r):
     return "*" if str(r.get("beta_src", "daily")).startswith("intraday") else ""
 
 
+def _atr(r):
+    """The stock's normal daily move (ATR %), e.g. '8.6%'; '-' when it could not be worked out."""
+    v = r.get("atr_pct", np.nan)
+    return f"{v:.1f}%" if v == v else "-"
+
+
 def _dec_text(r, capital):
     if r["decision"] != "BUY":
         return r["decision"]
@@ -457,12 +463,15 @@ def format_report(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots,
     if spy.get("filter_text"):                         # 4-value SPY filter (live_picker_g2refill --spy-band/--bounce-pct)
         lines.append(spy["filter_text"])
     lines.append("")
-    hdr = f"{'#':>2} {'Ticker':6} {'Last':>9} {'Open':>9} {'Day%':>6} {'$Vol':>7} {'SMA200':>9} {'Beta':>5}  Decision"
+    has_atr = "atr_pct" in tbl.columns                   # only pickers that work out the normal daily move
+    hdr = (f"{'#':>2} {'Ticker':6} {'Last':>9} {'Open':>9} {'Day%':>6} {'$Vol':>7} {'SMA200':>9} {'Beta':>5} "
+           + (f"{'ATR%':>6} " if has_atr else "") + " Decision")
     lines.append(hdr)
     for t, r in tbl.iterrows():
         dec = _dec_text(r, capital)
         lines.append(f"{int(r['rank']):>2} {t:6} {r['last']:>9.2f} {r['open']:>9.2f} {r['day_pct']:>6.2f} "
-                     f"{r['dollar_vol'] / 1e9:>6.1f}B {r['sma200']:>9.2f} {r['beta']:>5.2f}{_est(r)} {dec}")
+                     f"{r['dollar_vol'] / 1e9:>6.1f}B {r['sma200']:>9.2f} {r['beta']:>5.2f}{_est(r)} "
+                     + (f"{_atr(r):>6}  " if has_atr else "") + dec)
     exc = tbl.attrs.get("excluded") or []
     if exc:
         lines.append("Left out before ranking (beta > 3): " +
@@ -471,13 +480,18 @@ def format_report(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots,
         lines.append("Estimate: " + note)
     for note in tbl.attrs.get("warnings", []):           # candle rules: skipped buys, warnings, missing data
         lines.append("NOTE: " + note)
+    if tbl.attrs.get("market_note"):                     # information / advice only
+        lines.append(tbl.attrs["market_note"])
+    if tbl.attrs.get("health_note"):
+        lines.append(tbl.attrs["health_note"])
+    paper = "PAPER ONLY, PLAN STOPPED - do not place: " if tbl.attrs.get("health_level") == "stop" else ""
     buys = tbl[tbl["decision"] == "BUY"]
     lines.append("")
     if buys.empty:
         lines.append("TONIGHT: nothing to buy.")
     else:
         what = ", ".join(f"{t} {int(r['shares'])}" if capital else t for t, r in buys.iterrows())
-        lines.append(f"TONIGHT: BUY {what}  -> MOC orders before 15:50 New York "
+        lines.append(f"TONIGHT: {paper}BUY {what}  -> MOC orders before 15:50 New York "
                      f"({now_ny.replace(hour=15, minute=50).astimezone():%H:%M} your time)")
         lines.append("TOMORROW: SELL all at the open -> MKT, time-in-force OPG, entered tonight or before 9:28 New York")
         if _stop_line(tbl):
@@ -532,10 +546,25 @@ def notify(text, title):
 # ----------------------------------------------------------------------------
 # HTML report (same cards as enrich_html_v2: charts, levels, news, catalysts, analysts, fundamentals)
 # ----------------------------------------------------------------------------
+def _market_html(tbl):
+    """The market type and plan health lines (live_picker_g2refill): red and bold when they say not to trade."""
+    import html as _h
+    red, orange, grey = "color:#e74c3c;font-weight:700", "color:#f39c12;font-weight:600", "color:#9aa4b2"
+    out = ""
+    if tbl.attrs.get("market_note"):
+        out += (f'<p class="runinfo" style="{red if tbl.attrs.get("market_low") else grey}">'
+                f'{_h.escape(tbl.attrs["market_note"])}</p>')
+    if tbl.attrs.get("health_note"):                     # plan health (live_picker_g2refill --health-stop)
+        style = {"stop": red, "warn": orange}.get(tbl.attrs.get("health_level"), grey)
+        out += f'<p class="runinfo" style="{style}">{_h.escape(tbl.attrs["health_note"])}</p>'
+    return out
+
+
 def _summary_card_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots, card_id,
                        label="Overnight picks", rules_html=None):
     import html as _h
     rows = ""
+    has_atr = "atr_pct" in tbl.columns
     for t, r in tbl.iterrows():
         buy = r["decision"] == "BUY"
         dec = _dec_text(r, capital)
@@ -546,6 +575,7 @@ def _summary_card_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, s
                  f'<td class="num">{r["last"]:.2f}</td><td class="num">{r["open"]:.2f}</td>'
                  f'<td class="num">{r["day_pct"]:+.2f}%</td><td class="num">{r["dollar_vol"] / 1e9:.1f}B</td>'
                  f'<td class="num">{r["sma200"]:.2f}</td><td class="num">{r["beta"]:.2f}{_est(r)}</td>'
+                 + (f'<td class="num">{_atr(r)}</td>' if has_atr else "") +
                  f'<td>{_h.escape(str(r["earnings"]) or "-")}</td>'
                  f'<td style="color:{col};font-weight:600">{_h.escape(dec)}</td></tr>')
     buys = tbl[tbl["decision"] == "BUY"]
@@ -553,7 +583,9 @@ def _summary_card_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, s
         orders = "<b>Tonight: nothing to buy.</b>"
     else:
         what = ", ".join(f"{t} {int(r['shares'])}" if capital else t for t, r in buys.iterrows())
-        orders = (f"<b>Tonight:</b> BUY {_h.escape(what)} &rarr; MOC orders before 15:50 New York "
+        paper = ('<span style="color:#e74c3c;font-weight:700">PAPER ONLY, PLAN STOPPED - do not place.</span> '
+                 if tbl.attrs.get("health_level") == "stop" else "")
+        orders = (f"{paper}<b>Tonight:</b> BUY {_h.escape(what)} &rarr; MOC orders before 15:50 New York "
                   f"({now_ny.replace(hour=15, minute=50).astimezone():%H:%M} your time)<br>"
                   "<b>Tomorrow:</b> SELL all at the open &rarr; MKT, time-in-force OPG, before 9:28 New York"
                   + (f"<br><b>Stop:</b> {_h.escape(_stop_line(tbl)[6:])}" if _stop_line(tbl) else ""))
@@ -567,13 +599,15 @@ def _summary_card_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, s
             + (f" | capital {capital:,.0f} / {slots} slots" if capital else "") + "</div>"
             '<div class="table-wrap"><table class="summary-table"><thead><tr>'
             "<th>#</th><th>Ticker</th><th>Last</th><th>Open</th><th>Day</th><th>$ Vol</th><th>SMA200</th>"
-            "<th>Beta</th><th>Earnings</th><th>Decision</th></tr></thead><tbody>" + rows + "</tbody></table></div>"
+            "<th>Beta</th>" + ('<th title="Normal daily move: average true range of the previous 20 days">ATR %</th>' if has_atr else "")
+            + "<th>Earnings</th><th>Decision</th></tr></thead><tbody>" + rows + "</tbody></table></div>"
             + (f'<p class="runinfo">Left out before ranking (beta &gt; 3): '
                + ", ".join(f"{_h.escape(t)} (beta {b:.1f}, ${dv / 1e9:.1f}B)" for t, b, dv in tbl.attrs.get("excluded", []))
                + "</p>" if tbl.attrs.get("excluded") else "")
             + "".join(f'<p class="runinfo">Estimate: {_h.escape(n)}</p>' for n in tbl.attrs.get("beta_notes", []))
             + "".join(f'<p class="runinfo" style="color:#f39c12;font-weight:600">NOTE: {_h.escape(n)}</p>'
                       for n in tbl.attrs.get("warnings", []))
+            + _market_html(tbl)
             + f'<p class="runinfo">{orders}</p>'
             + (f'<p class="note">{rules_html} The BUY / WATCH / WAIT badges on the cards below are the v2 swing-setup '
                "signals, not the overnight decision.</p></section>" if rules_html else
@@ -592,7 +626,8 @@ def _summary_lite_html(tbl, market_ok, spy, now_ny, capital, card_id, label="Ove
         dec = _dec_text(r, capital)
         lines += (f'<div style="padding:8px 0;border-bottom:1px solid #2a2f3a">'
                   f'<b>{int(r["rank"])}. <a href="#{card_id(t)}" style="color:#9cdcfe">{_h.escape(t)}</a></b> '
-                  f'{r["last"]:.2f} <span style="color:#9aa4b2">({r["day_pct"]:+.1f}%, beta {r["beta"]:.1f}{_est(r)})</span><br>'
+                  f'{r["last"]:.2f} <span style="color:#9aa4b2">({r["day_pct"]:+.1f}%, beta {r["beta"]:.1f}{_est(r)}'
+                  + (f', ATR {_atr(r)}' if "atr_pct" in tbl.columns else "") + ')</span><br>'
                   f'<span style="color:{"#2ecc71" if buy else "#9aa4b2"};font-weight:600">{_h.escape(dec)}</span></div>')
     buys = tbl[tbl["decision"] == "BUY"]
     orders = ("Nothing to buy tonight." if buys.empty else
@@ -602,6 +637,9 @@ def _summary_lite_html(tbl, market_ok, spy, now_ny, capital, card_id, label="Ove
                  if _stop_line(tbl) else ""))
     lines += "".join(f'<p style="color:#f39c12;font-weight:600">NOTE: {_h.escape(n)}</p>'
                      for n in tbl.attrs.get("warnings", []))
+    lines += _market_html(tbl)
+    if tbl.attrs.get("health_level") == "stop" and not buys.empty:
+        orders = "PAPER ONLY, PLAN STOPPED - do not place. " + orders
     mkt = "OK" if market_ok else "NO TRADES TONIGHT"
     if spy.get("filter_short"):
         mkt += " | " + _h.escape(spy["filter_short"])
@@ -687,6 +725,10 @@ def build_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots, no
             buys = tbl[tbl["decision"] == "BUY"]
             msg = (f"BUY {', '.join((f'{t} {int(r.shares)}' if capital else t) + (f' stop~{r.stop_price:.2f}' if r.stop_price == r.stop_price else '') for t, r in buys.iterrows())} at the close; "
                    "sell at the next open; stops outside RTH, OCA with OPG" if len(buys) else "No buys tonight")
+            if tbl.attrs.get("market_low"):
+                msg = tbl.attrs["market_low"] + " | " + msg
+            if tbl.attrs.get("health_short"):
+                msg = tbl.attrs["health_short"] + " | " + msg
             if tbl.attrs.get("warn_short"):
                 msg += " | " + tbl.attrs["warn_short"]
             v2.send_ntfy_file(lite or path, title=f"{label} {now_ny:%d %b %H:%M} NY", message=msg,

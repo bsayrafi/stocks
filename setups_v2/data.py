@@ -610,14 +610,20 @@ def fetch_company_news(ticker: str, api_key: str | None = None, days: int = 0,
     if finnhub is None or not api_key:
         return None
     today = dt.date.today()
-    try:
-        if not _finnhub_wait(block=wait):
-            return _NEWS_BUSY
-        client = finnhub.Client(api_key=api_key)
-        news = client.company_news(ticker, _from=str(today - dt.timedelta(days=days)), to=str(today)) or []
-    except Exception as e:
-        print(f"  [{ticker}] news unavailable: {e}")
-        return None
+    tries = 4 if wait else 1       # 429 = over Finnhub's limit, e.g. another report just used the same key: wait and try again
+    for n in range(1, tries + 1):
+        try:
+            if not _finnhub_wait(block=wait):
+                return _NEWS_BUSY
+            client = finnhub.Client(api_key=api_key)
+            news = client.company_news(ticker, _from=str(today - dt.timedelta(days=days)), to=str(today)) or []
+            break
+        except Exception as e:
+            if getattr(e, "status_code", None) == 429 and n < tries:
+                time.sleep(20 * n)
+                continue
+            print(f"  [{ticker}] news unavailable: {e}")
+            return None
 
     items, seen = [], set()
     for n in sorted(news, key=lambda n: n.get("datetime", 0), reverse=True):

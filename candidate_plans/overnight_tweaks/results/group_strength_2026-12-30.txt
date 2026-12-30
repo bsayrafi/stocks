@@ -1,0 +1,51 @@
+
+##### ('2005-06-01', '2015-12-31')
+excess, bps (t)          cases   days |  5 days: vs avg       matched     win | 10 days: vs avg       matched     win | 20 days: vs avg       matched     win
+all S&P 500    A month    65791  2657 |   -10 (-1.6)    -0 (-0.0)  48% |   -15 (-1.5)    -6 (-0.7)  48% |   -20 (-1.0)   -13 (-0.9)  48%
+all S&P 500    B quarter  59407  2652 |   -10 (-1.7)    -1 (-0.2)  49% |   -15 (-1.4)    -3 (-0.4)  49% |   -16 (-0.8)     3 ( 0.2)  49%
+all S&P 500    C burst     4938   727 |    12 ( 1.0)    23 ( 2.0)  48% |    -7 (-0.4)     9 ( 0.6)  50% |     4 ( 0.1)    27 ( 1.2)  49%
+top 100 traded A month    22948  2629 |    -6 (-0.8)     3 ( 0.5)  48% |    -7 (-0.6)    -3 (-0.3)  49% |    -8 (-0.4)   -17 (-1.0)  48%
+top 100 traded B quarter  20605  2603 |    -5 (-0.7)     5 ( 0.8)  49% |    -5 (-0.4)     1 ( 0.1)  50% |    -7 (-0.3)    -8 (-0.4)  51%
+top 100 traded C burst     1580   440 |   -17 (-0.9)   -10 (-0.6)  47% |   -30 (-1.1)   -28 (-1.2)  49% |   -15 (-0.4)   -19 (-0.6)  48%
+
+Account: 5 slots x 20%, most-traded signals first, sell at first close below EMA20 or after 20 days, 0.10% cost, SPY 7.3% DD -55.2% Sharpe 0.45
+                                    CAGR     DD   Sharpe
+A all                               -2.9%  -76.2% -0.00 | 1497 tr win 39% avg -0.02% (W  4.9 L  -3.1, worst -23.9) hold  8.7d inv 97% | beta 0.83 alpha  -7.7% t -1.4
+B all                               -6.7%  -81.4% -0.22 | 1670 tr win 34% avg -0.15% (W  4.9 L  -2.8, worst -26.0) hold  7.6d inv 96% | beta 0.72 alpha -11.3% t -2.4
+C all                               -4.7%  -58.0% -0.14 | 1180 tr win 43% avg -0.16% (W  3.8 L  -3.1, worst -19.8) hold  6.6d inv 59% | beta 0.64 alpha  -8.7% t -1.8
+A top 100                           -5.5%  -74.7% -0.13 | 1447 tr win 37% avg -0.14% (W  4.8 L  -3.1, worst -23.9) hold  8.4d inv 91% | beta 0.77 alpha -10.0% t -1.9
+B top 100                           -9.6%  -81.5% -0.40 | 1486 tr win 34% avg -0.30% (W  4.6 L  -2.9, worst -17.3) hold  7.7d inv 86% | beta 0.66 alpha -14.1% t -3.0
+C top 100                           -2.1%  -43.9% -0.03 |  795 tr win 44% avg -0.07% (W  4.0 L  -3.3, worst -21.1) hold  6.2d inv 37% | beta 0.52 alpha  -5.3% t -1.2
+
+##### ('2016-12-12', '2026-12-10')
+excess, bps (t)          cases   days |  5 days: vs avg       matched     win | 10 days: vs avg       matched     win | 20 days: vs avg       matched     win
+all S&P 500    A month    90352  2511 |    -7 (-1.0)    -1 (-0.1)  49% |   -14 (-1.1)    -8 (-0.8)  48% |   -37 (-1.4)   -25 (-1.4)  47%
+all S&P 500    B quarter  79858  2509 |   -10 (-1.2)    -6 (-1.2)  49% |   -22 (-1.5)   -17 (-1.7)  48% |   -28 (-1.0)   -17 (-0.9)  48%
+all S&P 500    C burst     7433   674 |    -6 (-0.4)     0 ( 0.0)  47% |    22 ( 0.7)    29 ( 1.0)  48% |    24 ( 0.6)    34 ( 0.9)  49%
+top 100 traded A month    25897  2494 |   -11 (-1.4)     1 ( 0.1)  49% |   -22 (-1.5)    -2 (-0.2)  47% |   -55 (-2.0)   -16 (-0.7)  46%
+top 100 traded B quarter  24642  2483 |   -10 (-1.1)    -1 (-0.1)  49% |   -15 (-0.9)     1 ( 0.1)  48% |   -13 (-0.4)    16 ( 0.6)  48%
+top 100 traded C burst     1754   427 |   -10 (-0.5)     5 ( 0.3)  48% |   -23 (-0.7)    11 ( 0.4)  48% |    -2 (-0.0)    27 ( 0.6)  47%
+
+Account: 5 slots x 20%, most-traded signals first, sell at first close below EMA20 or after 20 days, 0.10% cost, SPY 13.8% DD -33.7% Sharpe 0.80
+                                    CAGR     DD   Sharpe
+A all                               11.3%  -30.8%  0.59 | 1334 tr win 39% avg  0.51% (W  6.4 L  -3.3, worst -17.0) hold  9.3d inv 98% | beta 0.72 alpha   2.8% t 0.5
+B all                                9.7%  -45.9%  0.53 | 1463 tr win 37% avg  0.41% (W  6.2 L  -3.1, worst -16.6) hold  8.4d inv 97% | beta 0.68 alpha   1.8% t 0.3
+C all                                4.6%  -52.6%  0.31 |  960 tr win 42% avg  0.32% (W  5.3 L  -3.3, worst -27.7) hold  8.2d inv 63% | beta 0.58 alpha  -1.4% t -0.2
+A top 100                            5.6%  -34.4%  0.36 | 1252 tr win 39% avg  0.31% (W  6.0 L  -3.4, worst -17.0) hold  9.4d inv 94% | beta 0.68 alpha  -1.9% t -0.3
+B top 100                            7.5%  -36.5%  0.44 | 1316 tr win 39% avg  0.39% (W  6.3 L  -3.3, worst -21.6) hold  8.5d inv 90% | beta 0.62 alpha   0.7% t 0.1
+C top 100                            3.0%  -48.7%  0.26 |  696 tr win 41% avg  0.29% (W  5.6 L  -3.3, worst -27.7) hold  7.8d inv 44% | beta 0.48 alpha  -2.5% t -0.5
+
+Cybersecurity, last 12 months: first day of each signal, and next open -> close 20 days later (or last price)
+PANW member since 2023-06-20 peers: ['CRWD', 'FTNT', 'DDOG', 'NOW', 'CRM']
+    A ['2026-03-09 +3%', '2026-05-11 +22%', '2026-07-13 +16%', '2026-08-10 -12%', '2026-08-27 -1%']
+    B ['2026-05-29 +16%', '2026-07-09 +6%', '2026-09-14 +10%']
+    C ['2026-02-26 +6%', '2026-05-07 +40%', '2026-05-29 +16%', '2026-08-27 -1%', '2026-09-14 +10%']
+FTNT member since 2018-10-11 peers: ['PANW', 'CRWD', 'DDOG', 'NOW', 'CRM']
+    A ['2026-03-09 -1%', '2026-06-01 +6%', '2026-07-13 +3%', '2026-08-10 -4%', '2026-08-27 +1%']
+    B ['2026-06-01 +6%', '2026-07-09 -3%']
+    C ['2026-02-26 +5%', '2026-05-07 +35%', '2026-05-29 +10%', '2026-08-27 +1%', '2026-09-14 +14%']
+OKTA not in data
+CRWD member since 2024-06-24 peers: ['PANW', 'FTNT', 'DDOG', 'NOW', 'CRM']
+    A ['2026-03-09 -5%', '2026-05-08 +26%', '2026-07-13 +18%', '2026-08-10 -6%', '2026-08-27 +10%']
+    B ['2026-05-29 +1%', '2026-07-09 +5%']
+    C ['2026-05-07 +34%', '2026-05-29 +1%', '2026-08-27 +10%', '2026-09-14 +13%']

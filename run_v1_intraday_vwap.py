@@ -53,13 +53,13 @@ my_filters = {
           #'Index': 'S&P 500',      # other options: 'NASDAQ 100', 'DJIA', 'RUSSELL 2000', 'Any'
           'Country': 'USA',
           'Market Cap.': '+Small (over $300mln)',
-          'Float Short': 'Under 20%',
+          'Float Short': 'Under 30%',
           #'Sector': 'Technology',
           #'Analyst Recom.': 'Buy or better',
           'Average Volume': 'Over 1M',
           #'P/E': 'Under 60',
           #'Forward P/E': 'Under 30',
-          'Beta': 'Under 2',
+          #'Beta': 'Under 2',
           #'InstitutionalTransactions': 'Positive (>0%)',
           #'Price': 'Under $2',
           
@@ -128,6 +128,32 @@ FILTER_RULES = [
     #("TrailingPE", "between", (0, 60)),
 
 ]
+
+
+# ---------------------------------------------------------------------------
+# Big jumps report (screener_v1/big_jumps.py): reports/big_jumps_*.html + data/big_jumps_*.xlsx
+# ---------------------------------------------------------------------------
+#   python run_v1_intraday_vwap.py --jumps            only the jumps report (a few minutes, no fundamentals)
+#   python run_v1_intraday_vwap.py --jumps --notify   ... and send it to the phone (NTFY_TOPIC)
+#   python run_v1_intraday_vwap.py --hhhl             instead: stocks with HHHL_MIN+ days in a row of higher highs AND higher
+#                                                     lows up to the last close (reports/big_jumps_*_hhhl.html); --jumps --hhhl = both
+#   The full run writes it too, for its own (narrower) ticker list. ENABLED 0 = not in the full run.
+JUMPS = {
+    "ENABLED": 1,
+    "DAY_PCT": 8,            # jump = up this % on the day ...
+    "DAY_PCT_CALM": 4,       # ... or up this % and at least
+    "TIMES_NORMAL": 2,       #     this many times the stock's normal daily move
+    "RUN_DAYS": 21,          # running = up RUN_PCT % in this many trading days, above the 20-day EMA
+    "RUN_PCT": 25,
+    "MIN_PRICE": 5,
+    "MIN_DOLLAR_VOL": 50e6,  # average dollars traded per day
+    "CARDS": 1,              # below the tables: a v2 setup card for each stock (0 = tables only, faster)
+    "MAX_CARDS": 80,
+    "HHHL_MIN": 2,           # --hhhl: at least this many days in a row, from the last close going back
+    "HHHL_MAX_CARDS": 100,   # --hhhl: cards for the first ones; the table always has all
+}
+# Ticker list for --jumps: my_filters WITHOUT the beta and short-interest limits, which would hide many jumpers (e.g. NVDA, MU)
+JUMP_FILTERS = {k: v for k, v in my_filters.items() if k not in ("Beta", "Float Short")}
 
 
 SIZE_LABELS = {0: "Small", 1: "Medium", 2: "Large"}   # "Size" column in the filtered file
@@ -321,6 +347,57 @@ def writeFilteredFile(bucket_results):
     
 
 
+def jumpsReport(data, mode="jumps"):
+    """Write the big jumps report from daily prices; --notify also sends it to the phone.
+    mode "hhhl" = the higher highs + higher lows report."""
+    from screener_v1 import big_jumps
+    from screener_v1.cached_ticker import CachedTicker
+    from screener_v1.pre_market import prefetch_extended_hours
+    from setups_v2.data import fetch_company_news      # the cards' own version, so both share one Finnhub limit
+
+    def ext(names):          # {ticker: {"ah" / "on" / "pm": % vs the last regular close}} (needs the Alpaca keys)
+        batch = prefetch_extended_hours(names, constants.CONFIG, data.dropna(how="all").index)
+        out = {}
+        for t in names:
+            d = screener.extended_hours_for_ticker(batch, t, data.xs(t, level=1, axis=1).dropna(), constants.CONFIG)
+            out[t] = {k: x["pct"] for k, x in ((d or {}).get("sessions") or {}).items() if x.get("pct") is not None}
+        return out
+
+    return big_jumps.run(
+        data, JUMPS,
+        info=lambda t: external_data.get_company_info(t, CachedTicker(t)),
+        ext=ext,
+        news=lambda t: fetch_company_news(t, days=1, max_items=1),
+        notify=enrich_html.send_ntfy_file if "--notify" in sys.argv else None,
+        root=WORK_DIR, mode=mode)
+
+
+def runJumpsOnly(modes):
+    """--jumps / --hhhl: own ticker list and prices; the screener's saved price files are not touched."""
+    import yfinance as yf
+    names = sorted(set().union(*tickers_v2.fetch_tickers(JUMP_FILTERS)))
+    if not names:
+        print("[jumps] no tickers from Finviz - stopping.")
+        return
+    parts = []
+    for i in range(0, len(names), 400):
+        print(f"[jumps] prices {i + 1}-{min(i + 400, len(names))} of {len(names)}")
+        d = yf.download(names[i:i + 400], period="1y", auto_adjust=False, progress=False)
+        if d is not None and len(d):
+            parts.append(d)
+    if not parts:
+        print("[jumps] no prices downloaded - stopping.")
+        return
+    data = pd.concat(parts, axis=1).sort_index()
+    for mode in modes:
+        jumpsReport(data, mode)
+
+
+jumpModes = [m for m in ("jumps", "hhhl") if f"--{m}" in sys.argv]
+if jumpModes:
+    runJumpsOnly(jumpModes)
+    sys.exit(0)
+
 lowTickers, midTickers, highTickers = getTickers(0)
 
 
@@ -335,5 +412,16 @@ bucket_results = {
 if EXCEL_FILTER["ENABLED"]:
     writeFilteredFile(bucket_results)
 setEnable(0)
+if JUMPS["ENABLED"]:
+    try:
+        # the prices the three buckets just downloaded
+        saved = []
+        for path in (constants.SPKL_PATH, constants.MPKL_PATH, constants.LPKL_PATH):
+            if os.path.exists(path):
+                saved.append(pd.read_pickle(path)["data"])
+        if saved:
+            jumpsReport(pd.concat(saved, axis=1).sort_index())
+    except Exception as e:      # never let the extra report break the screener run
+        print(f"[jumps] report failed: {type(e).__name__}: {e}")
 
 

@@ -1456,7 +1456,7 @@ def _ticker_tip(r: dict) -> str:
                  if pct is not None else "")
         out.append(f'<div><span class="k">{label}:</span> {float(g("current_ext_price")):,.2f}{badge}</div>')
     elif price is not None:
-        out.append(line("Market open:" if g("market_open") else "Last price:", f"{float(price):,.2f}"))
+        out.append(line("Price now (market is open):" if g("market_open") else "Last price:", f"{float(price):,.2f}"))
     if g("prev_day_open") is not None:
         c, prior = g("prev_day_close"), g("prev_day_prior_close")
         cls = "" if prior is None or c == prior else ("pos" if c > prior else "neg")   # closed higher / lower than the day before

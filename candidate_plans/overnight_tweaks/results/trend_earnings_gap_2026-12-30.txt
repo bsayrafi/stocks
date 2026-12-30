@@ -1,0 +1,193 @@
+=== exits
+
+##### ('2016-12-12', '2026-12-10') SPY CAGR 13.8% DD -33.7% Sharpe 0.80
+5 slots x 20%, 0.10% round-trip cost  CAGR     DD   Sharpe
+hold 3 days                          4.4%   -8.1%  0.76 |  401 tr win 49% avg  0.55% (W  3.4 L  -2.2, worst  -8.8) hold  3.0d inv 10% | beta 0.08 alpha   3.4% t 1.9
+hold 5 days                          4.1%  -15.9%  0.61 |  382 tr win 54% avg  0.56% (W  3.5 L  -2.8, worst -18.4) hold  5.0d inv 15% | beta 0.12 alpha   2.6% t 1.2
+hold 10 days                         8.4%  -15.8%  0.94 |  331 tr win 60% avg  1.29% (W  4.8 L  -4.1, worst -18.8) hold 10.0d inv 26% | beta 0.20 alpha   5.6% t 2.1
+hold 20 days                        11.8%  -17.7%  1.02 |  265 tr win 63% avg  2.24% (W  6.9 L  -5.6, worst -29.7) hold 20.0d inv 42% | beta 0.35 alpha   6.8% t 2.2
+hold 30 days                         6.7%  -25.0%  0.54 |  223 tr win 60% avg  1.56% (W  7.6 L  -7.4, worst -39.5) hold 30.0d inv 53% | beta 0.46 alpha   0.7% t 0.2
+exit ema10, max 20                   8.4%  -15.1%  0.94 |  316 tr win 50% avg  1.36% (W  6.5 L  -3.7, worst -13.7) hold 12.1d inv 31% | beta 0.16 alpha   6.1% t 2.3
+exit ema20, max 20                  11.6%  -16.1%  1.16 |  295 tr win 55% avg  2.00% (W  7.4 L  -4.4, worst -18.4) hold 15.5d inv 37% | beta 0.20 alpha   8.7% t 3.0
+exit daylow, max 20                 10.1%  -16.0%  1.05 |  308 tr win 50% avg  1.68% (W  7.6 L  -4.2, worst -18.8) hold 13.8d inv 34% | beta 0.19 alpha   7.3% t 2.6
+exit atr2, max 20                    9.7%  -15.4%  0.99 |  303 tr win 53% avg  1.63% (W  7.0 L  -4.4, worst -13.2) hold 14.5d inv 35% | beta 0.21 alpha   6.6% t 2.3
+exit atr3, max 20                   10.1%  -19.7%  0.95 |  283 tr win 59% avg  1.80% (W  6.7 L  -5.4, worst -18.8) hold 17.5d inv 40% | beta 0.26 alpha   6.3% t 2.1
+exit ema20, max 40                  12.7%  -16.2%  1.14 |  271 tr win 51% avg  2.34% (W  8.7 L  -4.1, worst -18.4) hold 21.1d inv 46% | beta 0.23 alpha   9.2% t 2.8
+exit daylow, max 40                 13.5%  -30.0%  1.02 |  275 tr win 41% avg  2.43% (W 12.0 L  -4.4, worst -18.8) hold 23.5d inv 52% | beta 0.30 alpha   9.2% t 2.4
+exit atr3, max 40                    9.3%  -22.0%  0.79 |  241 tr win 52% avg  1.97% (W  9.4 L  -6.0, worst -38.6) hold 28.3d inv 55% | beta 0.35 alpha   4.5% t 1.4
+hold 20 + 8% stop                   11.2%  -15.6%  1.06 |  277 tr win 59% avg  2.05% (W  7.1 L  -5.3, worst  -9.8) hold 17.6d inv 39% | beta 0.25 alpha   7.6% t 2.5
+hold 20 + 12% stop                  10.5%  -18.4%  0.97 |  270 tr win 62% avg  2.00% (W  7.0 L  -6.0, worst -13.7) hold 19.0d inv 41% | beta 0.28 alpha   6.5% t 2.1
+hold 20, SPY>SMA200                  8.4%  -15.5%  0.84 |  238 tr win 61% avg  1.82% (W  6.6 L  -5.5, worst -29.7) hold 20.0d inv 38% | beta 0.24 alpha   5.0% t 1.7
+hold 20, 3 slots x 1/3              13.8%  -21.6%  0.91 |  193 tr win 61% avg  2.18% (W  7.2 L  -5.7, worst -29.7) hold 20.0d inv 51% | beta 0.45 alpha   7.6% t 1.8
+hold 20, 10 slots x 10%              8.6%  -11.8%  1.07 |  373 tr win 61% avg  2.34% (W  7.1 L  -5.2, worst -29.7) hold 20.0d inv 30% | beta 0.24 alpha   5.1% t 2.4
+hold 20, cost 0.30%                 10.6%  -18.0%  0.93 |  265 tr win 61% avg  2.04% (W  6.9 L  -5.6, worst -29.8) hold 20.0d inv 42% | beta 0.35 alpha   5.7% t 1.8
+
+##### ('2005-06-01', '2015-12-31') SPY CAGR 7.3% DD -55.2% Sharpe 0.45
+5 slots x 20%, 0.10% round-trip cost  CAGR     DD   Sharpe
+hold 3 days                          3.3%   -7.6%  0.89 |  326 tr win 61% avg  0.53% (W  2.1 L  -1.9, worst -10.2) hold  3.0d inv  7% | beta 0.03 alpha   3.0% t 2.7
+hold 5 days                          3.6%   -9.4%  0.76 |  319 tr win 62% avg  0.60% (W  2.5 L  -2.5, worst -17.1) hold  5.0d inv 12% | beta 0.06 alpha   3.1% t 2.2
+hold 10 days                         5.1%  -12.9%  0.72 |  294 tr win 65% avg  0.94% (W  3.6 L  -3.9, worst -17.0) hold 10.0d inv 22% | beta 0.13 alpha   4.1% t 1.9
+hold 20 days                         7.6%  -24.0%  0.74 |  260 tr win 69% avg  1.61% (W  4.8 L  -5.5, worst -32.6) hold 20.0d inv 39% | beta 0.25 alpha   5.7% t 1.9
+hold 30 days                         5.8%  -27.5%  0.51 |  223 tr win 61% avg  1.44% (W  6.0 L  -5.7, worst -31.1) hold 30.0d inv 50% | beta 0.34 alpha   3.3% t 1.0
+exit ema10, max 20                   5.7%  -12.7%  0.80 |  291 tr win 52% avg  1.05% (W  4.6 L  -2.8, worst -14.4) hold 12.5d inv 28% | beta 0.12 alpha   4.7% t 2.2
+exit ema20, max 20                   8.1%  -14.4%  0.96 |  279 tr win 58% avg  1.55% (W  5.1 L  -3.5, worst -17.1) hold 15.8d inv 33% | beta 0.15 alpha   6.7% t 2.8
+exit daylow, max 20                  6.7%  -13.9%  0.87 |  284 tr win 51% avg  1.27% (W  5.6 L  -3.2, worst -14.4) hold 14.2d inv 30% | beta 0.14 alpha   5.5% t 2.5
+exit atr2, max 20                    7.1%  -15.2%  0.88 |  276 tr win 61% avg  1.39% (W  4.9 L  -4.0, worst -14.4) hold 15.9d inv 33% | beta 0.15 alpha   5.8% t 2.5
+exit atr3, max 20                    7.7%  -18.2%  0.86 |  271 tr win 66% avg  1.52% (W  4.9 L  -5.1, worst -17.1) hold 18.1d inv 37% | beta 0.19 alpha   6.1% t 2.4
+exit ema20, max 40                   6.4%  -16.0%  0.70 |  256 tr win 52% avg  1.37% (W  5.8 L  -3.4, worst -17.1) hold 20.9d inv 41% | beta 0.19 alpha   4.9% t 1.8
+exit daylow, max 40                  5.7%  -19.1%  0.58 |  261 tr win 38% avg  1.22% (W  8.8 L  -3.3, worst -14.4) hold 23.9d inv 47% | beta 0.24 alpha   3.9% t 1.4
+exit atr3, max 40                    6.6%  -15.5%  0.62 |  234 tr win 52% avg  1.58% (W  7.9 L  -5.2, worst -17.1) hold 29.5d inv 52% | beta 0.29 alpha   4.5% t 1.5
+hold 20 + 8% stop                    7.0%  -19.7%  0.81 |  265 tr win 66% avg  1.45% (W  4.9 L  -5.3, worst -15.4) hold 18.2d inv 36% | beta 0.18 alpha   5.6% t 2.2
+hold 20 + 12% stop                   7.8%  -22.5%  0.83 |  263 tr win 69% avg  1.61% (W  4.7 L  -5.4, worst -15.4) hold 19.3d inv 38% | beta 0.21 alpha   6.1% t 2.3
+hold 20, SPY>SMA200                  6.4%  -26.4%  0.73 |  226 tr win 69% avg  1.58% (W  4.8 L  -5.6, worst -32.6) hold 20.0d inv 34% | beta 0.17 alpha   5.1% t 2.0
+hold 20, 3 slots x 1/3              12.0%  -15.8%  0.93 |  192 tr win 71% avg  1.99% (W  4.8 L  -4.9, worst -21.0) hold 20.0d inv 48% | beta 0.30 alpha   9.5% t 2.6
+hold 20, 10 slots x 10%              5.4%  -14.4%  0.87 |  326 tr win 67% avg  1.76% (W  5.0 L  -5.0, worst -32.6) hold 20.0d inv 25% | beta 0.14 alpha   4.2% t 2.4
+hold 20, cost 0.30%                  6.6%  -25.2%  0.64 |  260 tr win 68% avg  1.41% (W  4.6 L  -5.6, worst -32.8) hold 20.0d inv 39% | beta 0.25 alpha   4.7% t 1.6
+=== signals new
+610 2015-10-20 2026-12-11 extreme days >60%: 5
+
+== TOP 100 by dollar volume   excess over the average stock of the group, bps (t)   | halves at 5d | share of days
+average stock, plain return                        6           19           31           62          122      
+01 fresh 20d breakout                    7631     -1 (-0.3)     -3 (-0.6)     -8 (-1.4)    -12 (-1.5)    -14 (-1.1)  |    -9 /   -8
+02 fresh 55d breakout                    5232      0 ( 0.1)     -4 (-0.7)     -8 (-1.1)    -10 (-0.9)     -2 (-0.1)  |    -1 /  -16
+03 near 52w high (2%)                   35583     -1 (-0.4)     -1 (-0.5)     -2 (-0.5)     -2 (-0.2)      3 ( 0.2)  |     0 /   -7
+04 20d breakout + vol 1.5x               1848      5 ( 0.7)      3 ( 0.2)      8 ( 0.6)    -13 (-0.9)    -26 (-1.3)  |   -11 /   30
+05 3 up days beating SPY                17596     -3 (-1.1)    -10 (-1.9)    -13 (-1.8)    -11 (-1.1)     -6 (-0.4)  |   -10 /  -16
+06 EMA10 crosses above EMA20             3367     -3 (-0.8)    -11 (-1.3)     -4 (-0.4)      7 ( 0.5)     14 ( 0.7)  |    -6 /   -2
+07 6-month momentum top 20%             50260      2 ( 0.9)      7 ( 1.3)     11 ( 1.5)     19 ( 1.3)     32 ( 1.1)  |     2 /   21
+08 1-month momentum top 20%             50260     -2 (-0.9)     -4 (-0.9)     -5 (-0.8)     -7 (-0.6)    -14 (-0.7)  |    -9 /   -1
+09 6-month mom + 5d dip                 14507      4 ( 1.4)     11 ( 1.6)     14 ( 1.3)     25 ( 1.3)     22 ( 0.7)  |     2 /   27
+10 6-month mom + fresh 20d brk           1672    -10 (-1.6)      4 ( 0.3)      2 ( 0.1)    -12 (-0.5)     -9 (-0.2)  |     4 /   -1
+11 earnings gap 1.5 ATR+, green           403     31 ( 2.8)     53 ( 3.4)     39 ( 2.1)     85 ( 3.0)    135 ( 3.5)  |    23 /   54
+12 MA stack (20>50>200)                 82415     -1 (-0.6)     -2 (-0.6)     -2 (-0.5)     -4 (-0.6)     -4 (-0.3)  |    -5 /    2
+13 big up day 1.5 ATR, strong close      3847      9 ( 1.5)      4 ( 0.4)      4 ( 0.3)     16 ( 0.9)     27 ( 1.1)  |   -11 /   18
+14 12-1 momentum top 20%                50260      2 ( 0.8)      6 ( 1.0)     10 ( 1.1)     16 ( 1.0)     30 ( 0.9)  |     2 /   18
+
+== RANKS 101-500   excess over the average stock of the group, bps (t)   | halves at 5d | share of days
+average stock, plain return                        5           15           25           50          100      
+01 fresh 20d breakout                   27736     -3 (-1.9)     -8 (-2.3)     -8 (-2.1)    -10 (-2.0)    -11 (-1.3)  |    -8 /   -9
+02 fresh 55d breakout                   18096     -3 (-1.7)     -8 (-2.0)     -7 (-1.3)    -15 (-2.0)    -18 (-1.4)  |    -8 /   -6
+03 near 52w high (2%)                  114743     -1 (-0.9)     -3 (-1.0)     -4 (-0.9)     -5 (-0.6)     -2 (-0.1)  |    -3 /   -6
+04 20d breakout + vol 1.5x               6026     -7 (-1.7)    -19 (-2.7)    -20 (-2.8)    -23 (-2.7)    -25 (-2.0)  |   -27 /  -12
+05 3 up days beating SPY                60663     -3 (-2.3)     -8 (-2.4)     -9 (-2.0)     -9 (-1.5)     -8 (-1.0)  |   -11 /   -7
+06 EMA10 crosses above EMA20            11888      2 ( 0.8)      5 ( 1.2)      5 ( 1.1)      9 ( 1.2)      7 ( 0.6)  |     6 /    5
+07 6-month momentum top 20%            180357     -0 (-0.2)     -1 (-0.5)     -2 (-0.5)     -7 (-0.8)    -14 (-1.0)  |    -5 /    0
+08 1-month momentum top 20%            180754     -2 (-1.5)     -4 (-1.4)     -5 (-1.2)     -7 (-1.0)    -14 (-1.1)  |    -9 /   -2
+09 6-month mom + 5d dip                 50775      1 ( 0.6)      1 ( 0.2)      3 ( 0.5)      2 ( 0.2)     -4 (-0.3)  |     0 /    5
+10 6-month mom + fresh 20d brk           6039     -8 (-2.5)    -16 (-2.4)    -16 (-1.8)    -27 (-2.2)    -35 (-1.9)  |   -17 /  -16
+11 earnings gap 1.5 ATR+, green          1106     -9 (-1.3)    -11 (-1.1)    -10 (-0.8)    -16 (-1.1)    -23 (-1.1)  |   -10 /  -10
+12 MA stack (20>50>200)                267792     -0 (-0.3)     -1 (-0.3)     -2 (-0.5)     -3 (-0.6)     -6 (-0.6)  |    -1 /   -2
+13 big up day 1.5 ATR, strong close     12178      5 ( 1.2)     -4 (-0.4)     -3 (-0.3)      5 ( 0.3)      6 ( 0.4)  |    -0 /   -5
+14 12-1 momentum top 20%               180038      0 ( 0.3)      1 ( 0.2)      1 ( 0.1)      1 ( 0.1)      0 ( 0.0)  |    -4 /    5
+=== gap new
+excess vs group average, bps (t clustered by week) at [1, 3, 5, 10, 20]
+BASE earn gap 1.5+, green, top100          403    31 ( 2.8)    53 ( 3.6)    39 ( 2.2)    85 ( 3.2)   135 ( 4.1) | 10d: med   54 win 55% halves   55/ 113, w/o best 10   38
+  buy next open instead                    403    31 ( 3.2)    55 ( 3.7)    41 ( 2.3)    86 ( 3.4)   135 ( 4.3) | 10d: med   55 win 56% halves   66/ 104, w/o best 10   39
+  gap 0.5+                                 773    19 ( 2.5)    23 ( 2.2)     9 ( 0.6)    35 ( 2.0)    49 ( 2.0) | 10d: med   17 win 52% halves   10/  59, w/o best 10    5
+  gap 1.0+                                 571    31 ( 3.3)    39 ( 3.1)    28 ( 1.8)    69 ( 3.4)   102 ( 3.8) | 10d: med   43 win 53% halves   22/ 114, w/o best 10   30
+  gap 2.0+                                 272    16 ( 1.2)    37 ( 1.9)    25 ( 1.1)    76 ( 2.3)   140 ( 3.2) | 10d: med   41 win 53% halves   51/  99, w/o best 10   12
+  gap 3.0+                                 126    45 ( 2.0)    76 ( 2.6)    61 ( 1.7)    79 ( 1.4)   155 ( 2.0) | 10d: med    3 win 50% halves  -16/ 182, w/o best 10  -49
+  gap 1.5+, red candle                     429     3 ( 0.2)     5 ( 0.3)     6 ( 0.3)    -3 (-0.1)     2 ( 0.0) | 10d: med   12 win 51% halves   -8/   2, w/o best 10  -42
+  gap 1.5+, any candle                     832    16 ( 2.1)    28 ( 2.5)    22 ( 1.7)    40 ( 2.3)    66 ( 2.7) | 10d: med   35 win 53% halves   22/  55, w/o best 10   12
+  big up day after earnings 1.5 ATR+       983    20 ( 3.2)    23 ( 2.5)     8 ( 0.6)    39 ( 2.5)    46 ( 2.1) | 10d: med   27 win 52% halves   23/  54, w/o best 10   15
+  NOT earnings, gap 1.5+, green            321   -24 (-1.0)   -63 (-1.6)   -74 (-2.0)   -89 (-1.5)  -121 (-1.6) | 10d: med -111 win 42% halves -144/ -36, w/o best 10 -166
+  earnings gap DOWN 1.5+, red              463   -32 (-3.0)   -43 (-2.6)   -49 (-2.6)   -66 (-2.7)   -58 (-1.7) | 10d: med  -96 win 42% halves  -76/ -57, w/o best 10 -105
+  earnings gap DOWN 1.5+, any              808   -22 (-2.6)   -38 (-3.0)   -41 (-2.7)   -48 (-2.4)   -28 (-1.1) | 10d: med  -74 win 43% halves  -49/ -46, w/o best 10  -75
+  top 30                                   139    47 ( 2.1)    65 ( 2.1)    70 ( 2.3)   100 ( 1.9)   102 ( 1.4) | 10d: med   51 win 56% halves   51/ 145, w/o best 10  -31
+  top 50                                   225    30 ( 2.0)    61 ( 2.9)    57 ( 2.6)    77 ( 2.0)   120 ( 2.5) | 10d: med   63 win 54% halves   46/ 109, w/o best 10   -6
+  top 150                                  567    26 ( 2.8)    44 ( 3.6)    30 ( 2.0)    52 ( 2.5)    88 ( 3.2) | 10d: med   43 win 54% halves   41/  62, w/o best 10   17
+  top 200                                  728    19 ( 2.3)    29 ( 2.4)    27 ( 1.8)    45 ( 2.3)    85 ( 3.2) | 10d: med   51 win 54% halves   33/  56, w/o best 10   16
+  ranks 101-200                            325     3 ( 0.3)    -8 (-0.4)     3 ( 0.1)    -8 (-0.3)     6 ( 0.1) | 10d: med   19 win 52% halves   -1/ -14, w/o best 10  -45
+  ranks 201-500                            780   -14 (-1.7)   -12 (-1.1)   -14 (-1.1)   -17 (-1.1)   -34 (-1.5) | 10d: med    6 win 51% halves  -16/ -18, w/o best 10  -38
+  above SMA200                             337    30 ( 2.6)    44 ( 2.7)    31 ( 1.6)    84 ( 3.0)   145 ( 4.0) | 10d: med   67 win 55% halves   58/ 109, w/o best 10   34
+  below SMA200                              66    33 ( 1.0)    98 ( 2.0)    84 ( 1.5)    91 ( 1.1)    82 ( 0.9) | 10d: med   29 win 53% halves   42/ 127, w/o best 10  -96
+  SPY above SMA200                         354    25 ( 2.1)    42 ( 2.7)    23 ( 1.2)    91 ( 3.2)   139 ( 3.9) | 10d: med   63 win 55% halves   62/ 119, w/o best 10   37
+  SPY below SMA200                          49    69 ( 2.6)   131 ( 2.9)   155 ( 3.5)    41 ( 0.6)   101 ( 1.3) | 10d: med   28 win 53% halves   -8/  73, w/o best 10 -111
+{'IBM': 9, 'INTC': 9, 'CMG': 9, 'PG': 8, 'NVDA': 8, 'WMT': 8, 'NFLX': 7, 'ORCL': 7, 'T': 7, 'AAPL': 7, 'TGT': 6, 'MCD': 6}
+{2016: 1, 2017: 37, 2018: 44, 2019: 65, 2020: 26, 2021: 21, 2022: 31, 2023: 49, 2024: 57, 2025: 42, 2026: 30}
+plain 10d return by year (bps): {2016: -367.0, 2017: 85.0, 2018: -5.0, 2019: 98.0, 2020: 139.0, 2021: 324.0, 2022: 44.0, 2023: 208.0, 2024: 222.0, 2025: 38.0, 2026: 215.0}
+=== gap old
+excess vs group average, bps (t clustered by week) at [1, 3, 5, 10, 20]
+BASE earn gap 1.5+, green, top100          334    23 ( 2.0)    27 ( 2.1)    25 ( 1.5)    34 ( 1.6)    84 ( 3.0) | 10d: med   34 win 54% halves   40/  30, w/o best 10    2
+  buy next open instead                    334    41 ( 3.7)    46 ( 3.5)    43 ( 2.6)    53 ( 2.4)   103 ( 3.6) | 10d: med   62 win 58% halves   62/  47, w/o best 10   20
+  gap 0.5+                                 805    19 ( 2.9)    26 ( 3.0)    22 ( 1.9)    24 ( 1.6)    47 ( 2.3) | 10d: med   18 win 52% halves   37/  12, w/o best 10    7
+  gap 1.0+                                 546    21 ( 2.5)    21 ( 2.1)    18 ( 1.4)    27 ( 1.6)    71 ( 3.0) | 10d: med   27 win 53% halves   25/  28, w/o best 10    6
+  gap 2.0+                                 189    34 ( 2.2)    29 ( 1.7)    19 ( 0.8)    50 ( 1.7)   124 ( 3.2) | 10d: med   47 win 56% halves   67/  40, w/o best 10   -3
+  gap 3.0+                                  86    66 ( 2.4)    55 ( 1.9)    29 ( 0.9)    70 ( 1.4)   187 ( 3.4) | 10d: med   30 win 55% halves  139/  32, w/o best 10  -38
+  gap 1.5+, red candle                     283    18 ( 1.7)     4 ( 0.3)    12 ( 0.6)    48 ( 1.9)    56 ( 1.7) | 10d: med   34 win 56% halves  102/  17, w/o best 10    5
+  gap 1.5+, any candle                     617    21 ( 2.6)    17 ( 1.7)    19 ( 1.6)    40 ( 2.5)    71 ( 3.4) | 10d: med   34 win 55% halves   67/  24, w/o best 10   18
+  big up day after earnings 1.5 ATR+       889    17 ( 2.4)    19 ( 2.1)    16 ( 1.4)    29 ( 1.8)    74 ( 4.0) | 10d: med   33 win 54% halves   35/  24, w/o best 10   13
+  NOT earnings, gap 1.5+, green            195    -8 (-0.4)   -28 (-1.0)   -47 (-1.6)     3 ( 0.1)   -32 (-0.6) | 10d: med   -5 win 50% halves    3/   3, w/o best 10  -75
+  earnings gap DOWN 1.5+, red              316   -47 (-4.5)   -30 (-1.7)   -38 (-1.9)    -4 (-0.1)   -42 (-1.0) | 10d: med  -77 win 43% halves   13/ -17, w/o best 10  -59
+  earnings gap DOWN 1.5+, any              553   -39 (-4.5)   -37 (-2.5)   -37 (-2.2)   -10 (-0.5)   -59 (-2.2) | 10d: med  -28 win 46% halves  -17/  -6, w/o best 10  -49
+  top 30                                    99    37 ( 2.2)    43 ( 2.0)    26 ( 0.9)    52 ( 1.3)   104 ( 2.1) | 10d: med   71 win 55% halves   48/  55, w/o best 10  -25
+  top 50                                   170    45 ( 2.5)    58 ( 3.2)    49 ( 2.2)    55 ( 1.7)   103 ( 2.5) | 10d: med   16 win 52% halves   90/  33, w/o best 10   -8
+  top 150                                  496    16 ( 2.0)    28 ( 2.8)    32 ( 2.3)    38 ( 2.1)    74 ( 3.2) | 10d: med   36 win 54% halves   54/  28, w/o best 10   13
+  top 200                                  666    12 ( 1.7)    20 ( 2.1)    27 ( 2.2)    38 ( 2.6)    67 ( 3.4) | 10d: med   15 win 52% halves   47/  30, w/o best 10   18
+  ranks 101-200                            332     1 ( 0.1)    10 ( 0.8)    25 ( 1.6)    34 ( 1.7)    42 ( 1.7) | 10d: med  -25 win 48% halves   50/  21, w/o best 10   -2
+  ranks 201-500                            339   -21 (-2.3)     0 ( 0.0)    11 ( 0.6)    -2 (-0.1)    -2 (-0.1) | 10d: med  -38 win 44% halves  -40/  24, w/o best 10  -39
+  above SMA200                             279    25 ( 1.9)    33 ( 2.5)    30 ( 1.8)    34 ( 1.5)    86 ( 2.9) | 10d: med   34 win 54% halves    9/  49, w/o best 10   -3
+  below SMA200                              55    12 ( 0.4)    -4 (-0.1)     0 ( 0.0)    31 ( 0.6)    77 ( 0.9) | 10d: med   18 win 53% halves  126/-150, w/o best 10  -92
+  SPY above SMA200                         297    33 ( 2.8)    34 ( 2.6)    26 ( 1.6)    34 ( 1.5)    82 ( 2.9) | 10d: med   34 win 54% halves   39/  31, w/o best 10   -1
+  SPY below SMA200                          37   -57 (-1.3)   -29 (-0.7)    13 ( 0.2)    34 ( 0.6)   103 ( 1.0) | 10d: med   12 win 51% halves   45/ -10, w/o best 10  -99
+{'GOOGL': 10, 'EBAY': 9, 'AMZN': 9, 'NKE': 9, 'IBM': 8, 'CRM': 7, 'CSCO': 7, 'SBUX': 7, 'PG': 7, 'ORCL': 7, 'NFLX': 7, 'MDLZ': 6}
+{2005: 20, 2006: 30, 2007: 30, 2008: 14, 2009: 29, 2010: 17, 2011: 24, 2012: 30, 2013: 59, 2014: 42, 2015: 39}
+plain 10d return by year (bps): {2005: 208.0, 2006: 126.0, 2007: -90.0, 2008: 198.0, 2009: 116.0, 2010: -85.0, 2011: 40.0, 2012: -20.0, 2013: 195.0, 2014: 162.0, 2015: 31.0}
+=== robust
+
+##### ('2016-12-12', '2026-12-10')
+CHOSEN                              11.6%  -16.1%  1.16 |  295 tr win 55% avg  2.00% (W  7.4 L  -4.4, worst -18.4) hold 15.5d inv 37% | beta 0.20 alpha   8.7% t 3.0
+year plan/SPY: {2016: '-1/-1', 2017: '12/22', 2018: '2/-5', 2019: '17/31', 2020: '14/18', 2021: '14/29', 2022: '-3/-18', 2023: '18/26', 2024: '26/25', 2025: '1/18', 2026: '19/4'}
+avg trade w/o best 5/10/20: 1.44 1.08 0.51% | best: [('DDOG', '2026-05-08', 27), ('MU', '2019-06-27', 30), ('TSLA', '2024-10-25', 33), ('NVDA', '2017-05-11', 37), ('INTC', '2026-04-27', 46)] worst: [('WYNN', '2018-01-23', -18), ('ORCL', '2025-09-11', -14), ('DE', '2026-02-20', -12), ('ABNB', '2025-02-18', -11)]
+longest below peak: 248 days; negative years 2 of 11; months neg 39%
+random top-100 stock above its EMA20, same days: CAGR 3.0% avg trade 0.47% Sharpe 0.41; share of 150 as good as plan: Sharpe 0.0%, avg trade 0.0%
+  gap 1.00+                         11.2%  -19.4%  1.00 |  360 tr win 52% avg  1.60% (W  6.8 L  -4.1, worst -18.4) hold 14.8d inv 43% | beta 0.24 alpha   7.7% t 2.4
+  gap 1.25+                         11.0%  -16.2%  1.07 |  319 tr win 53% avg  1.77% (W  7.1 L  -4.3, worst -18.4) hold 15.1d inv 39% | beta 0.20 alpha   8.0% t 2.7
+  gap 1.75+                         10.3%  -12.3%  1.07 |  264 tr win 53% avg  2.01% (W  7.7 L  -4.4, worst -18.4) hold 15.8d inv 33% | beta 0.18 alpha   7.7% t 2.7
+  gap 2.00+                          8.7%  -12.4%  0.96 |  234 tr win 50% avg  1.94% (W  8.1 L  -4.4, worst -18.4) hold 15.8d inv 30% | beta 0.15 alpha   6.5% t 2.4
+  gap 2.50+                          9.2%   -9.5%  1.10 |  178 tr win 56% avg  2.63% (W  8.3 L  -4.5, worst -13.9) hold 16.7d inv 24% | beta 0.12 alpha   7.4% t 2.9
+  top 50                            10.5%  -12.0%  1.21 |  206 tr win 56% avg  2.57% (W  8.1 L  -4.4, worst -13.9) hold 15.5d inv 26% | beta 0.14 alpha   8.3% t 3.2
+  top 75                            12.5%  -10.3%  1.33 |  256 tr win 57% avg  2.43% (W  7.5 L  -4.3, worst -13.9) hold 15.6d inv 32% | beta 0.17 alpha   9.7% t 3.5
+  top 150                            9.8%  -18.2%  0.92 |  349 tr win 53% avg  1.46% (W  6.9 L  -4.6, worst -18.4) hold 15.4d inv 43% | beta 0.23 alpha   6.6% t 2.1
+  no green rule                     11.0%  -18.4%  0.91 |  502 tr win 49% avg  1.16% (W  6.5 L  -3.8, worst -19.0) hold 12.9d inv 52% | beta 0.30 alpha   6.9% t 2.0
+  above SMA200                      10.2%  -15.7%  1.10 |  263 tr win 56% avg  1.99% (W  7.1 L  -4.5, worst -18.4) hold 16.0d inv 34% | beta 0.16 alpha   7.8% t 2.8
+  + 8% stop                         11.0%  -15.2%  1.11 |  298 tr win 53% avg  1.87% (W  7.3 L  -4.4, worst  -8.4) hold 15.0d inv 36% | beta 0.19 alpha   8.1% t 2.8
+  + 10% stop                        11.3%  -16.5%  1.14 |  295 tr win 55% avg  1.96% (W  7.4 L  -4.5, worst -13.7) hold 15.3d inv 36% | beta 0.19 alpha   8.4% t 2.9
+  SPY>SMA200                         9.8%  -16.1%  1.05 |  265 tr win 54% avg  1.89% (W  7.4 L  -4.5, worst -18.4) hold 15.6d inv 33% | beta 0.15 alpha   7.5% t 2.7
+  3 slots x 1/3                     13.0%  -21.3%  0.95 |  219 tr win 55% avg  1.86% (W  7.5 L  -4.9, worst -18.4) hold 15.4d inv 45% | beta 0.25 alpha   9.6% t 2.3
+  4 slots x 25%                     13.3%  -17.6%  1.14 |  257 tr win 56% avg  2.10% (W  7.4 L  -4.7, worst -18.4) hold 15.6d inv 40% | beta 0.22 alpha   9.9% t 2.9
+  cost 0.30%                        10.3%  -16.6%  1.04 |  295 tr win 54% avg  1.80% (W  7.3 L  -4.5, worst -18.5) hold 15.5d inv 37% | beta 0.20 alpha   7.5% t 2.6
+  allowed to hold over next earnings  11.6%  -16.1%  1.16 |  295 tr win 55% avg  2.00% (W  7.4 L  -4.4, worst -18.4) hold 15.5d inv 37% | beta 0.20 alpha   8.7% t 3.0
+overnight plan (0.25% version)  CAGR 26.5% DD -9.2% Sharpe 2.26 | corr daily 0.24 monthly 0.33
+  split overnight/trend 90/10: CAGR 25.0% DD -8.5% Sharpe 2.31
+  split overnight/trend 80/20: CAGR 23.5% DD -7.8% Sharpe 2.34
+  split overnight/trend 70/30: CAGR 22.0% DD -7.1% Sharpe 2.34
+  split overnight/trend 60/40: CAGR 20.6% DD -7.5% Sharpe 2.30
+  split overnight/trend 50/50: CAGR 19.1% DD -8.3% Sharpe 2.20
+trend on the overnight plan's 20 worst nights: -0.45% vs -2.90%
+signals per year {2016: 1, 2017: 37, 2018: 44, 2019: 65, 2020: 26, 2021: 21, 2022: 31, 2023: 49, 2024: 57, 2025: 42, 2026: 30}
+recent signals: [('PG', '2026-10-22'), ('APP', '2026-11-05')]
+
+##### ('2005-06-01', '2015-12-31')
+CHOSEN                               8.1%  -14.4%  0.96 |  279 tr win 58% avg  1.55% (W  5.1 L  -3.5, worst -17.1) hold 15.8d inv 33% | beta 0.15 alpha   6.7% t 2.8
+year plan/SPY: {2005: '11/6', 2006: '22/16', 2007: '-3/5', 2008: '-1/-37', 2009: '18/26', 2010: '-2/15', 2011: '-1/2', 2012: '-5/16', 2013: '23/32', 2014: '16/13', 2015: '12/1'}
+avg trade w/o best 5/10/20: 1.25 1.02 0.64% | best: [('MSFT', '2013-04-22', 15), ('HAL', '2013-04-23', 15), ('AMP', '2005-10-25', 17), ('HPQ', '2013-02-25', 21), ('AMZN', '2007-04-26', 22)] worst: [('FSLR', '2010-04-30', -17), ('GILD', '2012-02-06', -14), ('AMZN', '2007-07-26', -14), ('MA', '2011-08-04', -10)]
+longest below peak: 511 days; negative years 5 of 11; months neg 38%
+random top-100 stock above its EMA20, same days: CAGR 1.0% avg trade 0.19% Sharpe 0.18; share of 150 as good as plan: Sharpe 0.0%, avg trade 0.0%
+  gap 1.00+                          8.3%  -18.8%  0.86 |  371 tr win 54% avg  1.21% (W  4.9 L  -3.2, worst -14.0) hold 14.6d inv 41% | beta 0.21 alpha   6.5% t 2.4
+  gap 1.25+                          8.2%  -17.5%  0.92 |  325 tr win 56% avg  1.36% (W  5.1 L  -3.4, worst -14.0) hold 15.1d inv 37% | beta 0.18 alpha   6.7% t 2.6
+  gap 1.75+                          6.2%  -13.9%  0.85 |  227 tr win 57% avg  1.45% (W  5.2 L  -3.6, worst -17.1) hold 16.1d inv 28% | beta 0.13 alpha   5.1% t 2.4
+  gap 2.00+                          6.7%  -10.4%  1.01 |  179 tr win 59% avg  1.97% (W  5.8 L  -3.6, worst -17.1) hold 16.8d inv 23% | beta 0.09 alpha   5.8% t 3.0
+  gap 2.50+                          5.5%   -8.6%  1.03 |  118 tr win 64% avg  2.45% (W  6.1 L  -4.0, worst -17.1) hold 17.7d inv 16% | beta 0.06 alpha   4.9% t 3.1
+  top 50                             5.0%  -13.1%  0.83 |  162 tr win 54% avg  1.66% (W  5.9 L  -3.4, worst -14.4) hold 15.5d inv 19% | beta 0.08 alpha   4.3% t 2.4
+  top 75                             5.3%  -14.8%  0.75 |  223 tr win 55% avg  1.29% (W  5.1 L  -3.4, worst -14.4) hold 15.4d inv 26% | beta 0.12 alpha   4.3% t 2.0
+  top 150                            9.3%  -15.1%  0.93 |  356 tr win 57% avg  1.39% (W  5.0 L  -3.4, worst -14.4) hold 15.7d inv 42% | beta 0.22 alpha   7.4% t 2.6
+  no green rule                      9.2%  -15.4%  0.93 |  422 tr win 52% avg  1.17% (W  5.1 L  -3.1, worst -14.0) hold 13.7d inv 44% | beta 0.22 alpha   7.3% t 2.6
+  above SMA200                       7.2%  -14.2%  1.00 |  237 tr win 60% avg  1.63% (W  5.1 L  -3.6, worst -17.1) hold 16.4d inv 29% | beta 0.11 alpha   6.2% t 2.9
+  + 8% stop                          7.7%  -14.2%  0.95 |  279 tr win 58% avg  1.49% (W  5.1 L  -3.5, worst -15.4) hold 15.5d inv 33% | beta 0.15 alpha   6.4% t 2.7
+  + 10% stop                         7.7%  -14.5%  0.93 |  279 tr win 58% avg  1.47% (W  5.1 L  -3.6, worst -15.4) hold 15.7d inv 33% | beta 0.15 alpha   6.3% t 2.7
+  SPY>SMA200                         7.3%  -11.5%  1.03 |  242 tr win 58% avg  1.63% (W  5.2 L  -3.4, worst -17.1) hold 16.0d inv 29% | beta 0.10 alpha   6.4% t 3.1
+  3 slots x 1/3                     11.8%  -17.8%  1.07 |  212 tr win 60% avg  1.77% (W  5.1 L  -3.3, worst -14.0) hold 15.7d inv 42% | beta 0.20 alpha  10.0% t 3.1
+  4 slots x 25%                      9.4%  -14.9%  0.98 |  253 tr win 59% avg  1.59% (W  5.0 L  -3.4, worst -17.1) hold 15.8d inv 38% | beta 0.18 alpha   7.9% t 2.9
+  cost 0.30%                         6.9%  -15.9%  0.84 |  279 tr win 57% avg  1.35% (W  5.0 L  -3.5, worst -17.3) hold 15.8d inv 33% | beta 0.15 alpha   5.6% t 2.3
+  allowed to hold over next earnings   8.1%  -14.4%  0.96 |  279 tr win 58% avg  1.55% (W  5.1 L  -3.5, worst -17.1) hold 15.8d inv 33% | beta 0.15 alpha   6.7% t 2.8

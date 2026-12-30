@@ -12,11 +12,13 @@ Rules (version E of candidate_plans/run_overnight_russell2000_test.py + the "nee
      last 365 days, or operating cash flow below zero over the last 12 reported months. A stock that fails is replaced
      by the next rank. If SEC.gov cannot be reached the stock is kept and marked NOT CHECKED. --needs-money 0 = rule off.
      Stocks under $3 are skipped: IBKR charges per share, so fees would eat the usual profit. --min-price 0 = rule off.
+     Stocks with a LONG LOWER WICK are skipped (30 Dec 2026): (lower of open and price - today's low) is at least 40% of
+     today's range so far. --max-wick 0 = rule off. Column decision_no_skips = the decision without this one rule.
      Stocks with more than 30% of their shares SOLD SHORT are skipped (short_interest.py; FINRA + SEC). If that cannot be
      looked up the stock is kept and marked NOT CHECKED. --max-short 0 = rule off.
      At most 2 stocks of the SAME THEME a night: a stock whose daily moves of the last 60 trading days correlate 0.5 or
      more with two stocks already picked is replaced by the next rank. --max-theme 0 = rule off.
-     What the plan would have bought without these four rules is logged too (columns decision_base, size_base).
+     What the plan would have bought without these five rules is logged too (columns decision_base, size_base).
   3. Size: 1/3 of this plan's capital each. HALF SIZE if the stock is "stretched": up more than 30% since yesterday's
      close, or in the top 20% of today's range.
   4. Buy MOC before 15:50 New York, sell OPG at the next open, 20% safety stop (outside regular hours, OCA).
@@ -66,7 +68,7 @@ PRESELECT = 80                   # history is only needed for the most-traded me
 # the S&P plan's SPY filter; no estimates for very young stocks (the Russell backtest had none)
 SF = dict(spy_band=1.0, below_beta=2.0, bounce_pct=2.0, bounce_days=10, bounce_max_below=1.5,
           intraday_beta=False, young_sma_days=0)
-NOTE = "~78 bps before costs per equal-sized trade (backtest 2017-2026, chosen after ~200 tests: expect less)"
+NOTE = "~69 bps before costs per equal-sized trade (backtest 2017-2026 with all rules, chosen after ~230 tests: expect less)"
 
 
 # ---------------------------------------------------------------------------- members
@@ -176,12 +178,24 @@ def same_theme(hist, a, b):
     return 0.0 if pd.isna(c) else float(c)
 
 
-def apply_rules(tbl, hist, check=None, max_theme=0, short=None, max_short=0, min_price=0):
-    """The four extra rules. Going down the ranks, a stock is left out if it costs less than min_price (0 = rule off), if it
+def lower_wick(tbl):
+    """Lower wick as % of today's range so far (empty if there is no high / low)."""
+    if "high" not in tbl or "low" not in tbl:
+        return pd.Series(np.nan, index=tbl.index)
+    rng = (tbl["high"] - tbl["low"]).where(tbl["high"] > tbl["low"])
+    return 100 * (tbl[["open", "last"]].min(axis=1) - tbl["low"]) / rng
+
+
+def apply_rules(tbl, hist, check=None, max_theme=0, short=None, max_short=0, min_price=0, max_wick=0):
+    """The extra rules. Going down the ranks, a stock is left out if it costs less than min_price (0 = rule off), if its
+    lower wick is at least max_wick % of today's range (0 = rule off; no high / low = not skipped), if it
     does not need money
     (check(ticker) -> (True / False / None, reason); None = rule off), if more than max_short % of its shares are sold short
     (short(ticker) -> (percent or None, text); max_short 0 = rule off) or if max_theme stocks of its own theme are already
     bought tonight (0 = rule off). The next rank takes its place. The picks without these rules stay in decision_base."""
+    if max_wick:                                              # the same night without the wick rule, for --review
+        tbl["decision_no_skips"] = apply_rules(tbl.copy(), hist, check, max_theme, short, max_short, min_price)["decision"]
+        tbl["lower_wick_pct"] = lower_wick(tbl)
     tbl["decision_base"], tbl["needs_money"], tbl["money_why"], tbl["theme_why"] = tbl["decision"], "", "", ""
     tbl["short_pct"], tbl["short_why"] = np.nan, ""
     bought = []
@@ -190,6 +204,9 @@ def apply_rules(tbl, hist, check=None, max_theme=0, short=None, max_short=0, min
             continue
         if min_price and tbl.at[t, "last"] < min_price:
             tbl.at[t, "decision"] = f"skip: price under ${min_price:g} (fees too high)"
+            continue
+        if max_wick and tbl.at[t, "lower_wick_pct"] >= max_wick - 1e-9:
+            tbl.at[t, "decision"] = f"skip: long lower wick ({tbl.at[t, 'lower_wick_pct']:.0f}% of today's range, limit {max_wick:g}%)"
             continue
         if check:
             ok, why = check(t)
@@ -218,11 +235,12 @@ def apply_rules(tbl, hist, check=None, max_theme=0, short=None, max_short=0, min
     return tbl
 
 
-def make_picks(hist, live, earnings, today, spy_adj=None, check=None, max_theme=0, short=None, max_short=0, min_price=0):
+def make_picks(hist, live, earnings, today, spy_adj=None, check=None, max_theme=0, short=None, max_short=0, min_price=0,
+               max_wick=0):
     ok, spy, tbl = g2.make_picks_g2(hist, live, earnings, today, SLOTS, MAX_RANK, MIN_UP, MAX_BETA, SF, spy_adj)
-    extra = bool(check or max_theme or max_short or min_price)
+    extra = bool(check or max_theme or max_short or min_price or max_wick)
     if extra:
-        tbl = apply_rules(tbl, hist, check, max_theme, short, max_short, min_price)
+        tbl = apply_rules(tbl, hist, check, max_theme, short, max_short, min_price, max_wick)
     rng = (tbl["high"] - tbl["low"]).replace(0, np.nan)
     tbl["range_pos"] = (tbl["last"] - tbl["low"]) / rng
     tbl["stretched"] = (tbl["day_pct"] > HALF_UP) | (tbl["range_pos"] >= HALF_RANGE)
@@ -250,6 +268,8 @@ def size_lines(tbl, capital):
             out.append(f"{t} {'needs money' if r['needs_money'] == 'yes' else 'NEEDS-MONEY RULE NOT CHECKED'}: {r['money_why']}")
         if r.get("short_why"):
             out.append(f"{t}: {'SHORT SELLING NOT CHECKED, ' if pd.isna(r['short_pct']) else ''}{r['short_why']}")
+        if "lower_wick_pct" in tbl and pd.isna(r["lower_wick_pct"]):
+            out.append(f"{t}: LOWER WICK NOT CHECKED (no high / low for today)")
         if r["shares"] == 0:
             out.append(f"  {t}: one share costs more than its slot - raise CAPITAL or skip it")
     return out
@@ -257,7 +277,7 @@ def size_lines(tbl, capital):
 
 RULES = (f"Rules (Russell 2000 side plan): SPY filter as in the S&amp;P plan. Leave out beta &gt; {MAX_BETA:g}, rank the Russell 2000 "
          f"by dollar volume, go down ranks 1-{MAX_RANK} and buy the first {SLOTS} above their SMA200, without earnings today or "
-         f"next trading day, at least {MIN_UP:g}% above today's open, cost at least $3, and that need money (share offering in the last year or burning cash) and have at most 30% of their shares sold short; at most 2 stocks of the same theme (moves of the last 60 days correlate 0.5 or more). Half size if up more than {HALF_UP:g}% today or in the "
+         f"next trading day, at least {MIN_UP:g}% above today's open, cost at least $3, have no long lower wick (under 40% of today's range), and that need money (share offering in the last year or burning cash) and have at most 30% of their shares sold short; at most 2 stocks of the same theme (moves of the last 60 days correlate 0.5 or more). Half size if up more than {HALF_UP:g}% today or in the "
          f"top {100 * (1 - HALF_RANGE):.0f}% of today's range.")
 
 
@@ -276,6 +296,7 @@ def main():
     ap.add_argument("--max-theme", type=int, choices=[0, 1, 2], default=2, help="most stocks of one theme a night, 0 = rule off")
     ap.add_argument("--min-price", type=float, default=3.0, help="skip stocks that cost less than this, 0 = rule off")
     ap.add_argument("--max-short", type=float, default=30.0, help="skip stocks with more %% of shares sold short, 0 = rule off")
+    ap.add_argument("--max-wick", type=float, default=40.0, help="skip stocks whose lower wick is at least this %% of today's range, 0 = rule off")
     ap.add_argument("--source", choices=["auto", "alpaca", "yahoo"], default="auto")
     ap.add_argument("--notify", action="store_true", help="push the picks to your phone via ntfy")
     ap.add_argument("--no-log", action="store_true")
@@ -286,12 +307,22 @@ def main():
     a = ap.parse_args()
     if a.review:
         print("Paper-trading review: Russell 2000 side plan (every trade counted equally, half-size ones too; no stop)")
-        lp.review(a.cost_bps, log_path=LOG_PATH, backtest_note=NOTE)
-        if os.path.exists(LOG_PATH):
+        if not os.path.exists(LOG_PATH):
+            lp.review(a.cost_bps, log_path=LOG_PATH, backtest_note=NOTE)
+        else:
+            import tempfile
             log = pd.read_csv(LOG_PATH)
+            wick = "decision_no_skips" in log
+            if wick:                                          # nights before the rule: nothing was skipped
+                log["decision_no_skips"] = log["decision_no_skips"].fillna(log["decision"])
+                print("('Candle rules' below = this plan's long lower wick rule)")
+            with tempfile.TemporaryDirectory() as d:
+                p = os.path.join(d, "log.csv")
+                log.to_csv(p, index=False)
+                lp.review(a.cost_bps, log_path=p, backtest_note=NOTE)
+            log = log.drop(columns="decision_no_skips", errors="ignore")
             if "decision_base" in log and log["decision_base"].notna().any():
-                import tempfile
-                print("\nFOR COMPARISON - the same nights WITHOUT the price, needs-money, short-selling and same-theme rules:")
+                print("\nFOR COMPARISON - the same nights WITHOUT the price, lower-wick, needs-money, short-selling and same-theme rules:")
                 log["decision"] = log["decision_base"].fillna(log["decision"])
                 with tempfile.TemporaryDirectory() as d:
                     p = os.path.join(d, "base.csv")
@@ -350,11 +381,11 @@ def main():
         if t2 not in seen_short:
             seen_short[t2] = short_interest.check(t2, today)
         return seen_short[t2]
-    ok, spy, tbl = make_picks(hist, live, earnings, today, spy_adj, check, a.max_theme, short, a.max_short, a.min_price)
+    ok, spy, tbl = make_picks(hist, live, earnings, today, spy_adj, check, a.max_theme, short, a.max_short, a.min_price, a.max_wick)
     second = lp.earnings_yahoo(list(tbl.index), today, nxt)
     if second:
         earnings = {**second, **earnings}
-        ok, spy, tbl = make_picks(hist, live, earnings, today, spy_adj, check, a.max_theme, short, a.max_short, a.min_price)
+        ok, spy, tbl = make_picks(hist, live, earnings, today, spy_adj, check, a.max_theme, short, a.max_short, a.min_price, a.max_wick)
     earn_src += f" + Yahoo (top {MAX_RANK})"
 
     tbl = add_shares(tbl, a.capital, a.stop_pct)
@@ -367,7 +398,8 @@ def main():
         f = spy["filter"]
         lp.log_run(tbl, now_ny, source, ok, log_path=LOG_PATH, extra=dict(
             spy_filter=f["value"], beta_limit=SF["below_beta"] if f["value"] in (2, 3) else MAX_BETA,
-            **({c: tbl[c].values for c in ("needs_money", "money_why", "theme_why", "short_pct", "short_why", "decision_base", "size_base")}
+            **({c: tbl[c].values for c in ("needs_money", "money_why", "theme_why", "short_pct", "short_why", "decision_base", "size_base",
+                                               "lower_wick_pct", "decision_no_skips") if c in tbl}
                if "decision_base" in tbl else {}),
             size=tbl["size"].values, range_pos=tbl["range_pos"].values, capital=a.capital))
         print(f"\nLogged to {LOG_PATH}")

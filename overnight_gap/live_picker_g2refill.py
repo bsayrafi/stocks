@@ -44,6 +44,14 @@ full description in the Bassem_finance project doc overnight-plan-0.3-refill-spy
                           range % of the previous 20 days)
      Logged: lower_wick_pct, high20, hanging_man, gap_x, decision_no_skips (the decision without these two rules, so
      --review can compare). --warn-hanging-man only warns. Backtest: sections 3.16 and 3.19 of the project doc.
+  Market type line (--low-move 2.5; on in the 4-value plan): the normal daily move (average true range % of the previous
+     20 days) of ranks 1-5, averaged. Below the limit the report advises not to trade: such nights earned about +0.08% per
+     trade after fees in 2005-2026, against +0.22% above it. Advice only - it never changes a pick (section 3.24).
+  Plan health line (--health-stop 8 --health-back 4; on in the 4-value plan): how far the plan is below its own highest
+     value, worked out from this log's BUY picks (official close -> next open, a third of the account each, minus
+     --cost-bps). Decided on the last trading day of each month: 8% or more below the peak -> STOP and hold the index
+     fund; back within 4% -> trade again. The picks are still made and logged while stopped (paper trades), because
+     that is how the recovery is measured (section 3.27).
 
 Same data, earnings checks, HTML report and phone alert as the current plan (live_picker.py); only the
 picking rule differs. Each setting has its own log (overnight_gap/live_picks_g2refill<tag>.csv) and HTML
@@ -95,6 +103,7 @@ HM_WICK = 40.0         # hanging man: lower wick at least this % of today's rang
 HM_DAYS = 20           # ... and price above the highest high of this many previous trading days
 GAP_DAYS = 20          # opening gap is measured in average true ranges of this many previous trading days
 SKIP_GAP_PLAN = 2.0    # the plan's gap limit (--skip-gap)
+TOP_MOVE = 5           # market type line: average normal daily move of ranks 1..TOP_MOVE
 SKIPS_NOTE = ("~24 bps before costs (0.3% + refill + SPY filter + candle rules, S&P 500, backtest 2016-2026; "
               "the candle rules were chosen on that same history)")
 UNIVERSES = {"sp500": "S&P 500", "sp500+ndx": "S&P 500 + Nasdaq-100"}
@@ -354,28 +363,143 @@ def add_candle_checks(tbl, bars):
     """Columns for the two candle rules, for every row (decisions are made in make_picks_g2):
       lower_wick_pct, high20, hanging_man : lower wick >= HM_WICK % of today's range AND price above the highest
                                             high of the previous HM_DAYS trading days
-      gap_x : (today's open / previous close - 1) / average true range % of the previous GAP_DAYS trading days
+      atr_pct : normal daily move = average true range % of the previous GAP_DAYS trading days
+      gap_x : (today's open / previous close - 1) / that average true range
     Empty = could not be checked (missing data); such a stock is NOT skipped, the report says so."""
     hi = pd.to_numeric(tbl["high"], errors="coerce") if "high" in tbl else pd.Series(np.nan, index=tbl.index)
     lo = pd.to_numeric(tbl["low"], errors="coerce") if "low" in tbl else pd.Series(np.nan, index=tbl.index)
     rng = (hi - lo).where(hi > lo)
     tbl["lower_wick_pct"] = 100 * (tbl[["open", "last"]].min(axis=1) - lo) / rng
-    high20, gap_x = [], []
+    high20, gap_x, atr_pct = [], [], []
     for t, r in tbl.iterrows():
         b = bars.get(t)
         high20.append(float(b["High"].iloc[-HM_DAYS:].max()) if b is not None and len(b) >= HM_DAYS else np.nan)
         if b is None or len(b) < GAP_DAYS + 1:
             gap_x.append(np.nan)
+            atr_pct.append(np.nan)
             continue
         pc = b["Close"].shift(1)
         tr = pd.concat([b["High"] - b["Low"], (b["High"] - pc).abs(), (b["Low"] - pc).abs()], axis=1).max(axis=1)
         atr = (tr / pc).iloc[-GAP_DAYS:].mean()
         gap_x.append((r["open"] / b["Close"].iloc[-1] - 1) / atr if atr > 0 else np.nan)
-    tbl["high20"], tbl["gap_x"] = high20, gap_x
+        atr_pct.append(100 * atr if atr > 0 else np.nan)
+    tbl["high20"], tbl["gap_x"], tbl["atr_pct"] = high20, gap_x, atr_pct
     known = tbl["lower_wick_pct"].notna() & tbl["high20"].notna()
     hit = (tbl["lower_wick_pct"] >= HM_WICK - 1e-9) & (tbl["last"] > tbl["high20"])
     tbl["hanging_man"] = np.where(known, hit.astype(float), np.nan)
     return tbl
+
+
+def market_type(tbl, low_move):
+    """Market type line (information and advice only; decisions are not touched). Returns the average or nan."""
+    x = tbl.loc[tbl["rank"] <= TOP_MOVE, "atr_pct"].dropna()
+    if len(x) < 3:                                           # too little data for a fair average
+        tbl.attrs["market_note"] = "Market type: could not be worked out tonight (missing price data)"
+        tbl.attrs["market_low"] = ""
+        return np.nan
+    avg = float(x.mean())
+    each = ", ".join(f"{t} {v:.1f}%" for t, v in x.items())
+    head = f"Market type: the top {TOP_MOVE} stocks normally move {avg:.1f}% a day on average ({each})"
+    if avg < low_move:
+        tbl.attrs["market_note"] = (
+            f"{head} -> LOW (below {low_move:g}%). ADVICE: consider not trading tonight - wins have been small in markets "
+            f"like this (about +0.08% per trade after fees, against +0.22% normally), so small extra costs can wipe them "
+            f"out. The picks are unchanged; the decision is yours.")
+        tbl.attrs["market_low"] = f"LOW market ({avg:.1f}% a day): consider not trading tonight"
+    else:
+        tbl.attrs["market_note"] = (f"{head} -> OK ({low_move:g}% or more; past trades averaged about +0.22% after fees). "
+                                    "The higher it is, the bigger both the wins and the losses.")
+        tbl.attrs["market_low"] = ""
+    return avg
+
+
+def health_from_trades(nights, calendar, today, stop, back):
+    """Pure calculation behind the plan health line.
+    nights  : Series, index = exit date (the open when the night's result is known), value = account return that night
+    calendar: trading days (DatetimeIndex) up to today; today: date
+    Returns dict(value, peak, below_pct, stopped, last_day): value starts at 1.0; stopped = decided at past month ends;
+    last_day = today is (by weekday) the last trading day of the month."""
+    nights = nights.sort_index()
+    value = (1 + nights).cumprod()
+
+    def at(d):                                               # value and peak known on day d
+        v = value[value.index <= pd.Timestamp(d)]
+        return (float(v.iloc[-1]), max(1.0, float(v.max()))) if len(v) else (1.0, 1.0)
+
+    stopped = False
+    days = pd.Series(calendar, index=calendar)
+    ends = days.groupby([calendar.year, calendar.month]).max()
+    for d in sorted(ends):
+        if (d.year, d.month) >= (today.year, today.month) or d < nights.index[0]:
+            continue
+        v, p = at(d)
+        below = 100 * (v / p - 1)
+        if below <= -stop + 1e-9:
+            stopped = True
+        elif below >= -back - 1e-9:
+            stopped = False
+    v, p = at(today)
+    return dict(value=v, peak=p, below_pct=100 * (1 - v / p), stopped=stopped,
+                last_day=lp.next_trading_day(today).month != today.month)
+
+
+def health_texts(h, stop, back, capital):
+    """(level ok / warn / stop, report line, short line for the phone)."""
+    b, v, p = h["below_pct"], h["value"], h["peak"]
+    head = (f"Plan health: {b:.1f}% below its peak (per {capital:,.0f} at the start: now {capital * v:,.0f}, "
+            f"highest {capital * p:,.0f}, stop level {capital * p * (1 - stop / 100):,.0f})")
+    if h["stopped"]:
+        if h["last_day"] and b <= back + 1e-9:
+            return "ok", (f"{head} -> RECOVERED: back within {back:g}% on the last trading day of the month. "
+                          f"You can trade the plan again, starting tonight."), "Plan recovered: trade again, starting tonight"
+        return "stop", (f"{head} -> STOPPED: do not buy, hold the index fund. The picks above are paper trades only. Keep "
+                        f"running the picker; the plan restarts when it is within {back:g}% of its peak "
+                        f"(at or above {capital * p * (1 - back / 100):,.0f}) on the last trading day of a month."), "PLAN STOPPED - paper only, do not buy"
+    if b >= stop - 1e-9:
+        if h["last_day"]:
+            return "stop", (f"{head} -> STOP: {stop:g}% or more below the peak on the last trading day of the month. Do not buy "
+                            f"tonight; move to the index fund and keep running the picker."), "PLAN STOP - do not buy, move to the index fund"
+        return "warn", (f"{head} -> WARNING: at or past the {stop:g}% limit. Decide on the last trading day of the month: if it "
+                        f"is still {stop:g}% or more, stop and hold the index fund."), f"plan {b:.1f}% below its peak (limit {stop:g}%)"
+    return "ok", f"{head} -> OK, keep trading (stop at {stop:g}%, checked on the last trading day of the month)", ""
+
+
+def plan_health(log_path, today, cost_bps, stop, back, capital, slots=SLOTS):
+    """Plan health from the log's BUY picks. Returns (level, long line, short line, below_pct, stopped)."""
+    none = ("ok", f"Plan health: no finished trades yet - the count starts with the first one (stop at {stop:g}% below the peak)",
+            "", np.nan, 0)
+    if not os.path.exists(log_path):
+        return none
+    log = pd.read_csv(log_path)
+    log = log[log["run_ts_ny"] == log.groupby("date")["run_ts_ny"].transform("max")]           # last run per day
+    buys = log[log["decision"] == "BUY"]
+    if buys.empty:
+        return none
+    import yfinance as yf
+    names = sorted(set(buys["ticker"]) | {"SPY"})
+    px = yf.download(names, start=pd.Timestamp(buys["date"].min()) - pd.Timedelta(days=5), interval="1d",
+                     auto_adjust=True, group_by="column", threads=True, progress=False)        # adjusted: dividends count
+    px.index = pd.to_datetime(px.index).tz_localize(None)
+    cal = px["Close"]["SPY"].dropna().index
+    cal = cal[cal.date <= today]
+    got, missing = {}, 0
+    for _, r in buys.iterrows():
+        d, t = pd.Timestamp(r["date"]), r["ticker"]
+        after = cal[cal > d]
+        if len(after) == 0:
+            continue                                                                            # not sold yet
+        c, o = (px["Close"][t].get(d, np.nan), px["Open"][t].get(after[0], np.nan)) if t in px["Close"] else (np.nan, np.nan)
+        if not (c > 0 and o > 0):
+            missing += 1
+            continue
+        got[after[0]] = got.get(after[0], 0.0) + (o / c - 1 - cost_bps / 1e4) / slots
+    if not got:
+        return none if not missing else ("ok", "Plan health: could not be worked out tonight (missing prices)", "", np.nan, 0)
+    h = health_from_trades(pd.Series(got), cal, today, stop, back)
+    level, long, short = health_texts(h, stop, back, capital)
+    if missing:
+        long += f" ({missing} trade(s) left out: no prices)"
+    return level, long, short, h["below_pct"], int(h["stopped"])
 
 
 def candle_notes(tbl, skip_gap=0.0, skip_hm=False):
@@ -461,6 +585,12 @@ def main():
     ap.add_argument("--skip-gap", type=float, default=0.0,
                     help=f"skip stocks that opened this many normal daily ranges above yesterday's close "
                          f"(default 0 = off; plan: {SKIP_GAP_PLAN:g})")
+    ap.add_argument("--low-move", type=float, default=0.0,
+                    help="show the market type line and advise not to trade when the top 5's normal daily move averages "
+                         "below this %% (default 0 = no line; plan: 2.5). Never changes the picks")
+    ap.add_argument("--health-stop", type=float, default=0.0,
+                    help="plan health line: stop when the plan is this %% below its peak at a month end (default 0 = no line; plan: 8)")
+    ap.add_argument("--health-back", type=float, default=4.0, help="... and trade again when it is back within this %% (default 4)")
     ap.add_argument("--spy-status", action="store_true", help="only print the SPY filter state (works any time)")
     ap.add_argument("--rank-max-beta", type=float, default=3.0)
     ap.add_argument("--stop-pct", type=float, default=8.0, help="safety stop below the fill, %% (0 = off)")
@@ -489,7 +619,11 @@ def main():
         note = (BACKTEST_NOTE if not tag else SPYFILTER_NOTE if tag == "_spyfilter" else NDX_NOTE if tag == "_spyfilter_ndx"
                 else SKIPS_NOTE if tag in ("_spyfilter_skips", "_spyfilter_skips_ndx")
                 else NOTES.get((a.max_rank, a.min_up), "not in the full test"))
-        return lp.review(a.cost_bps, log_path=log_path, backtest_note=note)
+        out = lp.review(a.cost_bps, log_path=log_path, backtest_note=note)
+        if a.health_stop > 0:
+            print("\n" + plan_health(log_path, dt.datetime.now(lp.NY).date(), a.cost_bps, a.health_stop, a.health_back,
+                                     a.capital)[1])
+        return out
     tested = tag in ("", "_spyfilter", "_spyfilter_ndx", "_spyfilter_skips", "_spyfilter_skips_ndx")
 
     now_ny = dt.datetime.now(lp.NY)
@@ -537,7 +671,7 @@ def main():
             earnings.setdefault(t2, v)
         market_ok, spy, tbl = make_picks_g2(*args)
     earn_src += f" + Yahoo (top {a.max_rank})"
-    candles = a.skip_hanging_man or a.skip_gap > 0 or a.warn_hanging_man
+    candles = a.skip_hanging_man or a.skip_gap > 0 or a.warn_hanging_man or a.low_move > 0
     if candles:
         try:
             bars = recent_bars(list(tbl.index), today)
@@ -549,6 +683,14 @@ def main():
     tbl = lp.add_shares(tbl, a.capital, SLOTS, a.stop_pct)
     if candles:
         tbl = candle_notes(tbl, a.skip_gap, a.skip_hanging_man)
+    top_move = market_type(tbl, a.low_move) if a.low_move > 0 else None
+    health = None
+    if a.health_stop > 0:
+        try:
+            health = plan_health(log_path, today, a.cost_bps, a.health_stop, a.health_back, a.capital)
+        except Exception as e:                                       # must never stop the picks
+            health = ("ok", f"Plan health: could not be worked out tonight ({type(e).__name__}: {e})", "", np.nan, 0)
+        tbl.attrs["health_level"], tbl.attrs["health_note"], tbl.attrs["health_short"] = health[:3]
     source = live.attrs.get("source", "")
     base = (f"{LABEL} + SPY filter" if filter_on(sf) else LABEL) + (" + candle rules" if a.skip_hanging_man or a.skip_gap > 0 else "") + (
         " + Nasdaq-100" if a.universe == "sp500+ndx" else "")
@@ -570,7 +712,11 @@ def main():
                              beta_limit=sf["below_beta"] if f["value"] in (2, 3) else a.rank_max_beta)
         if candles:
             log_extra = {**(log_extra or {}), **{c: tbl[c].tolist() for c in (
-                "lower_wick_pct", "high20", "hanging_man", "gap_x", "decision_no_skips") if c in tbl}}
+                "lower_wick_pct", "high20", "hanging_man", "gap_x", "atr_pct", "decision_no_skips") if c in tbl}}
+        if top_move is not None:
+            log_extra = {**(log_extra or {}), "top5_move_pct": top_move}
+        if health is not None:
+            log_extra = {**(log_extra or {}), "plan_below_peak_pct": health[3], "plan_stopped": int(health[0] == "stop")}
         lp.log_run(tbl, now_ny, source, market_ok, log_path=log_path, extra=log_extra)
         print(f"\nLogged to {log_path}")
     html_ok = False
@@ -585,6 +731,8 @@ def main():
     if a.notify and not html_ok:
         buys = tbl[tbl["decision"] == "BUY"]
         name = "G2+refill+SPY" if filter_on(sf) else "G2+refill"
+        name = "LOW market - " + name if tbl.attrs.get("market_low") else name
+        name = tbl.attrs["health_short"] + " - " + name if tbl.attrs.get("health_short") else name
         lp.notify(text, f"{name}: BUY {', '.join(buys.index)}" if len(buys) else f"{name}: no buys tonight")
 
 

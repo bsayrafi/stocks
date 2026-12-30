@@ -35,6 +35,10 @@ INTRADAY_BETA = True    # no daily beta yet (under 60 days, e.g. a recent IPO)? 
 YOUNG_SMA_DAYS = 60     # under 200 days of history: use the average of all closes so far (needs this many; 0 = off)
 SKIP_HANGING_MAN = True # skip a stock whose lower wick is 40%+ of today's range at a new 20-day high (False = only warn)
 SKIP_GAP = 2            # skip a stock that opened this many normal daily ranges above yesterday's close (0 = off)
+LOW_MOVE = 2.5          # report line: advise not to trade when the top 5 stocks' normal daily move averages below this %
+                        # (advice only, picks unchanged; 0 = no line)
+STOP_BELOW_PEAK = 8     # plan health: at a month end, this % or more below the plan's highest value = STOP, hold the index
+RESTART_WITHIN = 4      # ... and trade again once it is back within this % of the peak (STOP_BELOW_PEAK = 0: no line)
 UNIVERSE = "sp500+ndx"  # stocks to rank: "sp500" or "sp500+ndx" (S&P 500 plus Nasdaq-100 members)
 # -----------------------------------------------------------------------------
 
@@ -46,7 +50,8 @@ for flag, value in (("--min-up", MIN_UP), ("--max-rank", MAX_RANK), ("--capital"
                     ("--spy-band", SPY_BAND), ("--below-beta", BELOW_BETA_MAX), ("--bounce-pct", BOUNCE_PCT),
                     ("--bounce-days", BOUNCE_DAYS), ("--bounce-max-below", BOUNCE_MAX_BELOW),
                     ("--young-sma-days", YOUNG_SMA_DAYS), ("--universe", UNIVERSE),
-                    ("--skip-gap", SKIP_GAP)):
+                    ("--skip-gap", SKIP_GAP), ("--low-move", LOW_MOVE),
+                    ("--health-stop", STOP_BELOW_PEAK), ("--health-back", RESTART_WITHIN)):
     if value is not None and flag not in sys.argv:
         sys.argv += [flag, str(value)]
 if INTRADAY_BETA and "--intraday-beta" not in sys.argv:

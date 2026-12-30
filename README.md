@@ -10,7 +10,7 @@ The scripts you start live right here in the project root:
 |---|---|---|
 | `run_v2_setups.py` | v2 setup screener (`enrich_html_v2`) | workflow `run_v2_setups`, the local report server |
 | `run_v2_backtest.py` | walk-forward backtest of the v2 setups | by hand |
-| `run_v1_intraday_vwap.py` | v1 screener + intraday VWAP levels | workflow `run_v1_intraday_vwap` |
+| `run_v1_intraday_vwap.py` | v1 screener + intraday VWAP levels; `--jumps` = only the big jumps report, a few minutes (`screener_v1/big_jumps.py`), `--hhhl` = the same report for stocks with 2+ days in a row of higher highs and higher lows, `--notify` = send it to the phone | workflow `run_v1_intraday_vwap` |
 | `run_overnight_top_green_picks.py` | evening picks for the overnight top-green plan (~15:30-15:45 New York) | by hand |
 | `run_overnight_5stocks_percentAbove.py` | evening picks for the overnight G2 + refill plan: first 3 of ranks 1-`MAX_RANK` that are `MIN_UP`% above the open - both set at the top of the file (`overnight_gap/live_picker_g2refill.py`; each setting has its own log and report) | by hand |
 | `run_macro_scan.py` | sector rotation + macro regime scan | workflow `run_macro_scan` |
