@@ -3,10 +3,21 @@ name: Run Screener
 # This allows you to run it manually with a button click
 on:
   workflow_dispatch:
+    inputs:
+      report:
+        description: 'What to run'
+        type: choice
+        default: full
+        options:
+          - full
+          - jumps
+          - hhhl
+          - hhskip
 
 jobs:
   run-screener:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
 
     steps:
       # Step 1: Download your repository files (including your custom .py files)
@@ -61,20 +72,24 @@ jobs:
       # Step 4: Run your cleaned Python script
       - name: Run Core Script
         env:
-          # Injects the secret we created earlier!
-          env:
           # Injects the secrets from Settings -> Secrets and variables -> Actions
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           APCA_API_KEY_ID: ${{ secrets.APCA_API_KEY_ID }}
           APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          # From the menu: full = everything, the others = only that report
+          REPORT: ${{ inputs.report }}
         # IMPORTANT: Make sure this matches the exact name of your main script file
 
         run: |
           mkdir -p reports
           mkdir -p data
           mkdir -p cache
-          python run_screener.py
+          if [ -z "$REPORT" ] || [ "$REPORT" = "full" ]; then
+            python run_screener.py
+          else
+            python run_screener.py "--$REPORT"
+          fi
 
        # Step 4.5: Generate the date (Day-Month)
       - name: Get current date
@@ -84,7 +99,7 @@ jobs:
       - name: Upload Excel Output
         uses: actions/upload-artifact@v4
         with:
-          name: BuySignal_Results_${{ env.DATE }}
+          name: Screener_Results_${{ env.DATE }}
           path: |
             data/*.xlsx
             reports/*.html

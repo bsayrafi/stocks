@@ -8,8 +8,8 @@ The scripts you start live right here in the project root:
 
 | Script | What it runs | Also started by |
 |---|---|---|
-| `run_pullbacks.py` | v2 pullback setup screener (`enrich_html_v2`); writes `reports/pullbacks_<list>_<time>_up.html` / `_down.html` / `.csv` | workflow `run_v2_setups`, the local report server |
-| `run_screener.py` | v1 screener + intraday VWAP levels; `--jumps` = only the big jumps report, a few minutes (`screener_v1/big_jumps.py`), `--hhhl` = the same report for stocks with 2+ days in a row of higher highs and higher lows, `--hhskip` = the same with one missed day allowed (3+ days), `--notify` = send it to the phone; full guide: `screener_v1/BIG_JUMPS.md` | workflow `run_v1_intraday_vwap` |
+| `run_pullbacks.py` | v2 pullback setup screener (`enrich_html_v2`); writes `reports/pullbacks_<list>_<time>_up.html` / `_down.html` / `.csv` | workflow `run_pullbacks`, the local report server |
+| `run_screener.py` | v1 screener + intraday VWAP levels; `--jumps` = only the big jumps report, a few minutes (`screener_v1/big_jumps.py`), `--hhhl` = the same report for stocks with 2+ days in a row of higher highs and higher lows, `--hhskip` = the same with one missed day allowed (3+ days), `--notify` = send it to the phone; full guide: `screener_v1/BIG_JUMPS.md` | workflow `run_screener` |
 | `run_overnight_spy.py` | evening picks for the S&P 500 overnight plan with the SPY filter (~15:30-15:45 New York); settings at the top of the file, rules in `overnight_gap/PLAN_overnight_spyfilter.md` | by hand |
 | `run_macro_scan.py` | sector rotation + macro regime scan | workflow `run_macro_scan` |
 | `shellscripts/run_local.sh` | any script with the API keys from `.env` | by hand |

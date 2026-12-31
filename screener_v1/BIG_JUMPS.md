@@ -3,7 +3,7 @@
 Guide for new chats and for changing the code. Written 31 Dec 2026 (`--hhskip` and the $20M limit added the same day) from the code as it was then. **If this file and the code disagree, the code is
 right: read it first, and update this file after every change.**
 
-The script `run_screener.py` was called `run_v1_intraday_vwap.py` until 31 Dec 2026; the GitHub workflow file keeps the old name.
+The script `run_screener.py` was called `run_v1_intraday_vwap.py` until 31 Dec 2026. On GitHub: workflow `run_screener.yml` (Run Screener), with a menu for full / jumps / hhhl / hhskip.
 
 It answers three questions, on about 1,400 US stocks:
 
