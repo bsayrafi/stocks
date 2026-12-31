@@ -139,20 +139,11 @@ jobs:
       - name: Find the desktop reports
         id: html
         run: |
-          mkdir -p site
           for mode in jumps hhhl hhskip; do
             if [ "$mode" = "jumps" ]; then pattern='big_jumps_????????_????.html'; else pattern="big_jumps_*_${mode}.html"; fi
             file=$(find reports -name "$pattern" | sort | tail -n 1)
             echo "$mode=$file" >> "$GITHUB_OUTPUT"
-            if [ -n "$file" ]; then
-              cp "$file" "site/$mode.html"
-              echo "<p><a href=\"$mode.html\">$mode</a> ($(basename "$file"))</p>" >> links.html
-            fi
           done
-          if [ -f links.html ]; then
-            { echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Screener reports</title><h1>Screener reports</h1>'
-              cat links.html; } > site/index.html
-          fi
 
       - name: Open jumps report
         if: steps.html.outputs.jumps != ''
@@ -178,15 +169,36 @@ jobs:
           archive: false
           retention-days: 1
 
-      # Step 7: Only with the "publish" box ticked: hand the same reports to GitHub Pages
+      # Step 7: Only with the "publish" box ticked: the GitHub Pages site with the published reports of the last 7 days.
+      # The site folder is kept in the cache between published runs (tools/build_reports_page.py adds and removes reports).
+      - name: Restore page history
+        if: inputs.publish
+        uses: actions/cache/restore@v4
+        with:
+          path: site
+          key: reports-page-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            reports-page-
+
+      - name: Build the page
+        if: inputs.publish
+        run: python tools/build_reports_page.py --days 7
+
+      - name: Save page history
+        if: inputs.publish
+        uses: actions/cache/save@v4
+        with:
+          path: site
+          key: reports-page-${{ github.run_id }}-${{ github.run_attempt }}
+
       - name: Prepare GitHub Pages
-        if: inputs.publish && hashFiles('site/index.html') != ''
+        if: inputs.publish
         uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
   # Publishes the page. Needs, once: Settings -> Pages -> Source = "GitHub Actions".
-  # Every published run replaces the previous page; it stays online until then.
+  # The page is only updated by a published run, so old reports stay online until the next one.
   publish-page:
     needs: run-screener
     if: inputs.publish
