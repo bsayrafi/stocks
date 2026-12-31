@@ -25,7 +25,7 @@ WHERE THINGS LIVE (setups_v2/)
   data.py           1h bars, Alpaca extended hours / pre-market, news, fundamentals, analyst data, disk cache
   report_html.py    the desktop report;   report_mobile.py   the phone (lite) report
   enrich_html_v2.py (this file) run_screen, main(), refresh(), CSV, ntfy. It re-exports every name of the modules
-                    above, so enrich_html_v2.<name> keeps working for run_v2_setups.py and backtest_v2.py.
+                    above, so enrich_html_v2.<name> keeps working for run_pullbacks.py and backtest_v2.py.
 """
 
 import yfinance as yf
@@ -938,8 +938,8 @@ def write_csv_report(rows: list, out_path: str) -> None:
 
 def main(tickers, fileapp):
     """Screen a list of tickers and write two HTML reports:
-      <fileapp>_signal_report_<timestamp>_up.html   - any traded setup, or no setup but a rising 1h channel
-      <fileapp>_signal_report_<timestamp>_down.html - no traded setup and a falling or weak 1h channel
+      pullbacks_<fileapp>_<timestamp>_up.html   - any traded setup, or no setup but a rising 1h channel
+      pullbacks_<fileapp>_<timestamp>_down.html - no traded setup and a falling or weak 1h channel
     A ticker is left out entirely only if it fails ALL four checks in
     report_filter_checks() - and only when there are at least REPORT_FILTER_MIN_TICKERS
     (default 20) tickers; a shorter list gets a card for every ticker.
@@ -1140,7 +1140,7 @@ def _report_server_token():
 
 
 def _run_bar(report_file: str) -> str:
-    """Buttons that ask the local report_server.py to run `run_v2_setups.py refresh|full`. Hidden unless that server
+    """Buttons that ask the local report_server.py to run `run_pullbacks.py refresh|full`. Hidden unless that server
     answers on 127.0.0.1 - so they never show on the phone, on GitHub, or when the server is not running.
     Not written at all when the report is built on GitHub Actions or REPORT_SERVER is off."""
     if not CONFIGH.get("REPORT_SERVER", True) or os.environ.get("GITHUB_ACTIONS"):
@@ -1272,14 +1272,14 @@ def _run(tickers, fileapp, state=None, scope="all"):
                 r["prev_signal"] = prev[r["ticker"]]
     else:
         timestamp = constants.get_dayprefix() + "_" + constants.get_timeprefix()
-        out_paths = {d: os.path.join("reports", f"{fileapp}_signal_report_{timestamp}_{d}.html") for d in ("up", "down")}
+        out_paths = {d: os.path.join("reports", f"pullbacks_{fileapp}_{timestamp}_{d}.html") for d in ("up", "down")}
         out_paths["up_lite"] = out_paths["up"].replace("_up.html", "_up_lite.html")
-        out_paths["csv"] = os.path.join("reports", f"{fileapp}_signal_report_{timestamp}.csv")
+        out_paths["csv"] = os.path.join("reports", f"pullbacks_{fileapp}_{timestamp}.csv")
     down_name = os.path.basename(out_paths.get("down") or "")
 
     for direction in (("up",) if is_refresh else ("up", "down")):
         out_path = out_paths[direction]
-        report_title = f"{fileapp}_Signal Report {timestamp}_{direction}"
+        report_title = f"Pullbacks {fileapp} {timestamp}_{direction}"
         body = "\n".join(sections[direction]) or (
             f'<section class="card"><p class="note">No tickers in the {direction} report.</p></section>')
         if direction == "up":
@@ -1299,7 +1299,7 @@ def _run(tickers, fileapp, state=None, scope="all"):
             lite_body = mobile_summary(csv_rows) + (
                 "\n".join(lite_cards) if lite_cards else "")
             with open(lite_path, "w", encoding="utf-8") as f:
-                f.write(build_mobile_report(f"{fileapp} {timestamp} - BUY / WATCH"
+                f.write(build_mobile_report(f"Pullbacks {fileapp} {timestamp} - BUY / WATCH"
                                             + (f" (refreshed {now_txt})" if is_refresh else ""), lite_body))
             print(f"Lite report ({len(lite_cards)} BUY/WATCH cards) {'refreshed' if is_refresh else 'written'}: {lite_path}")
 
@@ -1367,7 +1367,7 @@ def _run(tickers, fileapp, state=None, scope="all"):
                 prio = "high" if (kind == "up" and (buys["up"] or any(c.endswith("->BUY") for c in changed))) else "default"
             else:
                 msg, tags, prio = f"{len(csv_rows)} rows", "page_facing_up", "default"
-            send_ntfy_file(path, title=f"{fileapp} {kind} report {timestamp}" + (f" - refreshed {now_txt}" if is_refresh else ""),
+            send_ntfy_file(path, title=f"Pullbacks {fileapp} {kind} report {timestamp}" + (f" - refreshed {now_txt}" if is_refresh else ""),
                            message=msg, tags=tags, priority=prio)
 
     if CONFIGH.get("PROFILE", True):

@@ -144,7 +144,7 @@ CONFIGH = {
     "NTFY_COMPRESS_ABOVE_MB": 1.5,
     "NTFY_MAX_MB": 15,             # ntfy.sh attachment limit; bigger files are announced without the file
 
-    "CSV_REPORT": True,            # also write reports/<name>_signal_report_<timestamp>.csv (1 row per ticker)
+    "CSV_REPORT": True,            # also write reports/pullbacks_<name>_<timestamp>.csv (1 row per ticker)
     "PROFILE": True,               # print a timing breakdown at the end of main()
     "MAX_WORKERS": 4,              # tickers screened in parallel (1 = one at a time)
     "CACHE_ENABLED": True,         # cache once-a-day data (.info, analyst, earnings...) on disk

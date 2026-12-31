@@ -9,7 +9,7 @@ bars up to that close, session VWAP, 1h MACD ...), records the signal, and simul
 
 Run (from the folder that has enrich_html_v2.py and its helper modules):
 
-    python setups_v2/backtest_v2.py --tickers-csv reports/Large_signal_report_Sep_29th_22_45.csv
+    python setups_v2/backtest_v2.py --tickers-csv reports/pullbacks_Large_Sep_29th_22_45.csv
     python setups_v2/backtest_v2.py --tickers AAPL MSFT NVDA --entry both --max-hold 20
     python setups_v2/backtest_v2.py --tickers-file tickers.txt --verify 25      # look-ahead self-check first
     python setups_v2/backtest_v2.py                                            # uses the TICKERS list inside this file

@@ -26,7 +26,7 @@ PY="${1:-$(command -v python3)}"
 # absolute path WITHOUT resolving symlinks: a venv's bin/python3 is a symlink, and following it would lose the venv
 PY="$(cd "$(dirname "$PY")" && pwd)/$(basename "$PY")"
 [[ -f "$DIR/setups_v2/report_server.py" ]] || { echo "report_server.py not found in $DIR"; exit 1; }
-[[ -f "$DIR/run_v2_setups.py" ]] || { echo "run_v2_setups.py not found in $DIR"; exit 1; }
+[[ -f "$DIR/run_pullbacks.py" ]] || { echo "run_pullbacks.py not found in $DIR"; exit 1; }
 
 mkdir -p "$HOME/Library/LaunchAgents" "$DIR/logs"
 cat > "$PLIST" <<EOF

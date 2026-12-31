@@ -6,7 +6,7 @@
 #
 # Usage:
 #   ./shellscripts/run_local.sh run_v1_buy_entry.py
-#   ./shellscripts/run_local.sh run_v2_setups.py refresh Large
+#   ./shellscripts/run_local.sh run_pullbacks.py refresh Large
 #   ./shellscripts/run_local.sh fvg_live_signal.py --sector Technology    # scripts in subfolders are found by name
 #   ./shellscripts/run_local.sh                                           # lists the run_*.py scripts
 #

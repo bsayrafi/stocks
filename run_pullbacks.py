@@ -54,12 +54,15 @@ my_filters = {
     }
 
 
+# Output: reports/pullbacks_<list>_<time>_up.html, _down.html, _up_lite.html (phone) and .csv (opens in Excel);
+# until 31 Dec 2026 this script was run_v2_setups.py and the files were <list>_signal_report_<time>...
+#
 # Mode: "full" (default) = Finviz list + every ticker -> new _up / _down reports.
 #       "refresh-setups"   = like refresh, but only the setup tickers (WATCH / forming / turning up) - faster
 #       "refresh"          = re-screen only the tickers of each list's LAST _up report and write over that same file
 #                            (no Finviz call; seconds instead of minutes with today's cache). A list whose last full
 #                            scan is not from today (or that has none) gets a FULL scan instead.
-# Set it with   python run_v2_setups.py refresh [Large|Small,Med]   or the HTMLV2_MODE / HTMLV2_LISTS environment
+# Set it with   python run_pullbacks.py refresh [Large|Small,Med]   or the HTMLV2_MODE / HTMLV2_LISTS environment
 # variables (the GitHub workflow's "mode"). report_server.py's worker imports this file and calls run() directly.
 FILEAPPS = {0: "Small", 1: "Med", 2: "Large"}
 lowTickers, midTickers, highTickers = [], [], []     # filled by tickers_v2.fetch_tickers() in run()

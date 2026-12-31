@@ -90,7 +90,7 @@ jobs:
           mkdir -p reports
           mkdir -p data
           mkdir -p htmlv2cache
-          python run_v2_setups.py
+          python run_pullbacks.py
 
       # Step 4.2: Save the cache for later runs today (also after a failed run: what was fetched is kept)
       - name: Save daily cache
@@ -108,7 +108,7 @@ jobs:
       - name: Upload Reports Output
         uses: actions/upload-artifact@v4
         with:
-          name: HTMLV2Signal_Results_${{ env.DATE }}
+          name: Pullbacks_Results_${{ env.DATE }}
           path: |
             reports/*.html
             reports/*.csv
