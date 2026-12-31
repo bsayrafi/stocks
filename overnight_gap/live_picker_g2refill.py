@@ -601,6 +601,8 @@ def main():
     ap.add_argument("--notify", action="store_true", help="push the picks to your phone via ntfy")
     ap.add_argument("--report-name", default=None,
                     help="start of the HTML report file name (default: overnight_g2refill_picks + the settings tag)")
+    ap.add_argument("--report-title", default=None,
+                    help="short name for the HTML report's title and the phone alert (default: the long name with all rules)")
     ap.add_argument("--log-name", default=None,
                     help="log file name without .csv (default: live_picks_g2refill + the settings tag)")
     ap.add_argument("--no-log", action="store_true")
@@ -735,7 +737,8 @@ def main():
     if not a.no_html:
         try:
             lp.build_html(tbl, market_ok, spy, now_ny, source, earn_src, a.capital, SLOTS, notify_phone=a.notify,
-                          label=label, file_prefix=a.report_name or FILE_PREFIX + tag,
+                          label=a.report_title or label, file_prefix=a.report_name or FILE_PREFIX + tag,
+                          title=lp.short_title(a.report_title, now_ny) if a.report_title else None,
                           rules_html=rules_html(SLOTS, a.max_rank, a.min_up, sf, a.skip_gap, a.skip_hanging_man))
             html_ok = True
         except Exception as e:

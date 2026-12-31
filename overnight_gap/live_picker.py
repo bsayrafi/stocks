@@ -650,8 +650,15 @@ def _summary_lite_html(tbl, market_ok, spy, now_ny, capital, card_id, label="Ove
             'not the overnight decision.</p></section>')
 
 
+def short_title(name, now_ny):
+    """'SPY Picks 2026-12-31 17:51 Jerusalem (10:51am NYC)'. Asia/Hebron = the clock in Palestine, also when summer time
+    starts or ends on other days than in Israel."""
+    here = now_ny.astimezone(ZoneInfo("Asia/Hebron"))
+    return f"{name} {here:%Y-%m-%d %H:%M} Jerusalem ({now_ny.strftime('%I:%M%p').lstrip('0').lower()} NYC)"
+
+
 def build_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots, notify_phone=False,
-               label="Overnight picks", file_prefix="overnight_picks", rules_html=None):
+               label="Overnight picks", file_prefix="overnight_picks", rules_html=None, title=None):
     """Writes reports/overnight_picks_<date>_<time>.html (+ _lite.html for the phone) using
     enrich_html_v2's own data and cards for each of the top stocks. Returns the desktop path."""
     from concurrent.futures import ThreadPoolExecutor
@@ -708,7 +715,7 @@ def build_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots, no
         os.makedirs("reports", exist_ok=True)
         path = os.path.join(ROOT, "reports", f"{file_prefix}_{stamp}.html")
         lite = path.replace(".html", "_lite.html")
-        title = f"{label} {now_ny:%Y-%m-%d %H:%M} NY"
+        title = title or f"{label} {now_ny:%Y-%m-%d %H:%M} NY"
         with open(path, "w", encoding="utf-8") as f:
             f.write(v2.build_html_report(title, summary + "\n".join(c[0] for c in cards)))
         try:
