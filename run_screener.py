@@ -139,9 +139,10 @@ FILTER_RULES = [
 #                                                     lows up to the last close (reports/big_jumps_*_hhhl.html); --jumps --hhhl = both
 #   python run_screener.py --hhskip           like --hhhl, but one missed day is allowed: HHSKIP_MIN+ such days with at most
 #                                                     one other day among them (reports/big_jumps_*_hhskip.html)
-#   The full run writes it too, for its own (narrower) ticker list. ENABLED 0 = not in the full run.
+#   The full run writes the reports in FULL_RUN too, for its own (narrower) ticker list. ENABLED 0 = none of them in the full run.
 JUMPS = {
     "ENABLED": 1,
+    "FULL_RUN": ["jumps", "hhhl", "hhskip"],   # reports written at the end of the full run
     "DAY_PCT": 8,            # jump = up this % on the day ...
     "DAY_PCT_CALM": 4,       # ... or up this % and at least
     "TIMES_NORMAL": 2,       #     this many times the stock's normal daily move
@@ -422,9 +423,15 @@ if JUMPS["ENABLED"]:
         for path in (constants.SPKL_PATH, constants.MPKL_PATH, constants.LPKL_PATH):
             if os.path.exists(path):
                 saved.append(pd.read_pickle(path)["data"])
-        if saved:
-            jumpsReport(pd.concat(saved, axis=1).sort_index())
-    except Exception as e:      # never let the extra report break the screener run
-        print(f"[jumps] report failed: {type(e).__name__}: {e}")
+        saved = pd.concat(saved, axis=1).sort_index() if saved else None
+    except Exception as e:      # never let the extra reports break the screener run
+        saved = None
+        print(f"[jumps] saved prices not usable: {type(e).__name__}: {e}")
+    if saved is not None:
+        for mode in JUMPS["FULL_RUN"]:
+            try:                # one failed report does not stop the others
+                jumpsReport(saved, mode)
+            except Exception as e:
+                print(f"[{mode}] report failed: {type(e).__name__}: {e}")
 
 

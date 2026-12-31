@@ -69,6 +69,21 @@ jobs:
           echo "VIRTUAL_ENV=$PWD/.venv" >> "$GITHUB_ENV"
           
 
+      # Step 3d: Restore the newest shared day cache saved earlier TODAY (Finviz list, card data, news).
+      # run_pullbacks.yml uses the same folder and key, so the two workflows reuse each other's data.
+      # The date is UTC, like date.today() in cache_store.py on the runner. First run of the day = everything is fetched.
+      - name: Get cache date
+        id: cachedate
+        run: echo "today=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore daily cache
+        uses: actions/cache/restore@v4
+        with:
+          path: htmlv2cache
+          key: htmlv2cache-${{ steps.cachedate.outputs.today }}-${{ github.run_id }}
+          restore-keys: |
+            htmlv2cache-${{ steps.cachedate.outputs.today }}-
+
       # Step 4: Run your cleaned Python script
       - name: Run Core Script
         env:
@@ -77,7 +92,7 @@ jobs:
           APCA_API_KEY_ID: ${{ secrets.APCA_API_KEY_ID }}
           APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
-          # From the menu: full = everything, the others = only that report
+          # From the menu: full = the screener + all three reports, the others = only that report
           REPORT: ${{ inputs.report }}
         # IMPORTANT: Make sure this matches the exact name of your main script file
 
@@ -85,13 +100,22 @@ jobs:
           mkdir -p reports
           mkdir -p data
           mkdir -p cache
+          mkdir -p htmlv2cache
           if [ -z "$REPORT" ] || [ "$REPORT" = "full" ]; then
             python run_screener.py
           else
             python run_screener.py "--$REPORT"
           fi
 
-       # Step 4.5: Generate the date (Day-Month)
+      # Step 4.2: Save the day cache for later runs today (also after a failed run: what was fetched is kept)
+      - name: Save daily cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: htmlv2cache
+          key: htmlv2cache-${{ steps.cachedate.outputs.today }}-${{ github.run_id }}
+
+      # Step 4.5: Generate the date (Day-Month)
       - name: Get current date
         run: echo "DATE=$(date +'%m_%d_%H')" >> $GITHUB_ENV
 

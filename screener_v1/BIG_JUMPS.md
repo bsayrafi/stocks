@@ -23,7 +23,7 @@ python run_screener.py --hhhl               # higher highs + higher lows
 python run_screener.py --hhskip             # higher highs + higher lows, one missed day allowed
 python run_screener.py --jumps --hhhl       # both, prices downloaded once (any mix of the three works)
 python run_screener.py --jumps --notify     # also send the phone version (ntfy); works with --hhhl and --hhskip too
-python run_screener.py                      # full v1 screener; writes the jumps report at the end (its own ticker list)
+python run_screener.py                      # full v1 screener; writes all three reports at the end (its own ticker list)
 ```
 
 Takes about 3-5 minutes: a price download of 1-2 minutes, then the cards. News for many cards is slowed by Finnhub's limit.
@@ -102,7 +102,8 @@ Top to bottom: note, sector / industry buttons, industries with 3+ stocks, table
 
 | Setting | Now | |
 |---|---|---|
-| `ENABLED` | 1 | 0 = no jumps report in the full run |
+| `ENABLED` | 1 | 0 = none of the three reports in the full run |
+| `FULL_RUN` | jumps, hhhl, hhskip | which reports the full run writes at the end |
 | `DAY_PCT`, `DAY_PCT_CALM`, `TIMES_NORMAL` | 8, 4, 2 | the Jumped rule |
 | `RUN_DAYS`, `RUN_PCT` | 21, 25 | the Running rule |
 | `MIN_PRICE`, `MIN_DOLLAR_VOL` | 5, 20e6 | they apply to all three reports |
@@ -153,7 +154,7 @@ Keys come from `.env`. A missing key only leaves its part blank.
 - Checked (31 Dec 2026, saved prices of 23 Dec): the HHSKIP count equals a separate calculation on all 970 stocks; HHHL is unchanged by the new code;
   "Missed day" sorts and filters in a browser. That day, after a strong week, HHSKIP listed 407 stocks and HHHL 239, so raise `HHSKIP_MIN` if it is too long.
 - Not checked: a live `--hhskip` run with cards.
-- Not checked: `--notify` for these reports, and the jumps report at the end of a full v1 run.
+- Not checked: `--notify` for these reports, and the three reports at the end of a live full run.
 - Known and open: the overnight picker's phone report probably shows an unreadable desktop card for WAIT stocks. `_phone_wait_card()` would fix it.
 
 ## Test results (30 Dec 2026): why this is only a watchlist

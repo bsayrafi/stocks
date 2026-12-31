@@ -1,0 +1,143 @@
+name: Run Overnight SPY
+
+# Evening picks for the overnight SPY plan (run_overnight_spy.py).
+# Press Run at about 15:30-15:40 New York (22:30-22:40 Palestine): starting up takes a few minutes, and the
+# market-on-close orders must be in before 15:50 New York (22:50 Palestine).
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: 'What to run'
+        type: choice
+        default: picks
+        options:
+          - picks
+          - review
+          - spy-status
+
+# One run at a time, so two runs cannot overwrite each other's picks log
+concurrency:
+  group: run_overnight_spy
+  cancel-in-progress: false
+
+jobs:
+  run-overnight-spy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TZ: Asia/Hebron          # "your time" in the report; the scripts use New York time for the market themselves
+
+    steps:
+      # Step 1: Download your repository files
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # Step 2: Set up Python
+      - name: Set up Python 3.10
+        id: py
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      # Step 3a: Restore the saved virtualenv (shared with the other workflows; changes only with requirements.txt or Python)
+      - name: Restore virtualenv
+        id: venv-cache
+        uses: actions/cache@v4
+        with:
+          path: .venv
+          key: venv-${{ runner.os }}-py${{ steps.py.outputs.python-version }}-${{ hashFiles('requirements.txt') }}
+
+      # Step 3b: Only on a cache miss - install with uv (much faster than pip)
+      - name: Set up uv
+        if: steps.venv-cache.outputs.cache-hit != 'true'
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install Dependencies
+        if: steps.venv-cache.outputs.cache-hit != 'true'
+        run: |
+          uv venv .venv --python "${{ steps.py.outputs.python-path }}"
+          uv pip install --python .venv -r requirements.txt
+
+      # Step 3c: Make `python` in later steps use the virtualenv
+      - name: Activate virtualenv
+        run: |
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+          echo "VIRTUAL_ENV=$PWD/.venv" >> "$GITHUB_ENV"
+
+      # Step 3d: This plan's own files from its previous run: the PICKS LOG, the stock lists (refreshed by the script
+      # after a week) and the daily price history (reused only on the same day). Live prices are never cached.
+      # This log is separate from the ones on your computers. GitHub deletes a cache that is not used for 7 days.
+      - name: Restore plan files
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            overnight_gap/live_picks_spy*.csv
+            overnight_gap/live_daily_cache.pkl
+            overnight_gap/sp500_table.csv
+            overnight_gap/nasdaq100_table.csv
+          key: overnight-spy-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            overnight-spy-
+
+      # Step 3e: Today's data for the stock cards, shared with run_screener.yml and run_pullbacks.yml
+      - name: Get cache date
+        id: cachedate
+        run: echo "today=$(date +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore daily cache
+        uses: actions/cache/restore@v4
+        with:
+          path: htmlv2cache
+          key: htmlv2cache-${{ steps.cachedate.outputs.today }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            htmlv2cache-${{ steps.cachedate.outputs.today }}-
+
+      # Step 4: Run the plan
+      - name: Run Overnight SPY
+        env:
+          APCA_API_KEY_ID: ${{ secrets.APCA_API_KEY_ID }}
+          APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          WHAT: ${{ inputs.what }}
+        run: |
+          mkdir -p reports htmlv2cache
+          case "$WHAT" in
+            review)     python run_overnight_spy.py --review ;;
+            spy-status) python run_overnight_spy.py --spy-status ;;
+            *)          python run_overnight_spy.py --notify ;;
+          esac
+
+      # Step 5: Save for the next run (also after a failed run: what was logged and fetched is kept)
+      - name: Save plan files
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            overnight_gap/live_picks_spy*.csv
+            overnight_gap/live_daily_cache.pkl
+            overnight_gap/sp500_table.csv
+            overnight_gap/nasdaq100_table.csv
+          key: overnight-spy-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Save daily cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: htmlv2cache
+          key: htmlv2cache-${{ steps.cachedate.outputs.today }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # Step 6: The report and the picks log as a download
+      - name: Get current date
+        if: always()
+        run: echo "DATE=$(date +'%m_%d_%H_%M')" >> "$GITHUB_ENV"
+
+      - name: Upload Reports Output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Overnight_SPY_Results_${{ env.DATE }}
+          path: |
+            reports/*.html
+            overnight_gap/live_picks_spy*.csv
+          retention-days: 1
