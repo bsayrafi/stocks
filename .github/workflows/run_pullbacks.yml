@@ -1,4 +1,5 @@
 name: Run Pullbacks
+run-name: "Pullbacks #${{ github.run_number }}"      # the title of each run in the list
 
 # This allows you to run it manually with a button click
 on:
@@ -112,4 +113,38 @@ jobs:
           path: |
             reports/*.html
             reports/*.csv
+          retention-days: 1
+
+      # The desktop report as its own link on the run page: click = opens in the browser, no zip (one file per step)
+      - name: Find the desktop reports
+        id: html
+        if: always()
+        run: |
+          for list in Small Med Large; do
+            file=$(find reports -name "pullbacks_${list}_*_up.html" 2>/dev/null | sort | tail -n 1)
+            echo "$list=$file" >> "$GITHUB_OUTPUT"
+          done
+
+      - name: Open Small report
+        if: always() && steps.html.outputs.Small != ''
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.html.outputs.Small }}
+          archive: false
+          retention-days: 1
+
+      - name: Open Med report
+        if: always() && steps.html.outputs.Med != ''
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.html.outputs.Med }}
+          archive: false
+          retention-days: 1
+
+      - name: Open Large report
+        if: always() && steps.html.outputs.Large != ''
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.html.outputs.Large }}
+          archive: false
           retention-days: 1

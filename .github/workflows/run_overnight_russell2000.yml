@@ -1,4 +1,5 @@
 name: Run Overnight Russell 2000
+run-name: "Overnight Russell 2000 #${{ github.run_number }}: ${{ inputs.what }}"      # the title of each run in the list
 
 # Evening picks for the overnight Russell 2000 plan (run_overnight_russell2000.py).
 # Press Run at about 15:30-15:40 New York (22:30-22:40 Palestine): starting up takes a few minutes, and the
@@ -143,4 +144,20 @@ jobs:
           path: |
             reports/*.html
             overnight_gap/live_picks_r2000.csv
+          retention-days: 1
+
+      # The desktop report as its own link on the run page: click = opens in the browser, no zip (one file per step)
+      - name: Find the desktop reports
+        id: html
+        if: always()
+        run: |
+          file=$(find reports -name 'overnight_r2000_picks_????????_????.html' 2>/dev/null | sort | tail -n 1)
+          echo "report=$file" >> "$GITHUB_OUTPUT"
+
+      - name: Open Russell 2000 report
+        if: always() && steps.html.outputs.report != ''
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.html.outputs.report }}
+          archive: false
           retention-days: 1

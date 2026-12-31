@@ -1,4 +1,5 @@
 name: Run Screener
+run-name: "Screener #${{ github.run_number }}: ${{ inputs.report }}${{ inputs.publish && ' + Pages' || '' }}"      # the title of each run in the list
 
 # This allows you to run it manually with a button click
 on:
