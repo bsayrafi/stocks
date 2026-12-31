@@ -74,4 +74,4 @@ Data folders stay at the root and are created on demand: `data/`, `cache/`, `mod
 | `leaders/` | 3-4 day streak alert (launchd `com.bassem.streak-alert`) |
 | `candidate_plans/` | Ideas under test, not yet plans (see above) |
 | `oldplans/` | Runners of older plans (see above) |
-| `tools/` | One-off checks (`check_sip_access`: Alpaca SIP access) |
+| `tools/` | One-off checks (`check_sip_access`: Alpaca SIP access); `build_reports_page`: the GitHub Pages site with the published reports of the last 7 days (workflow `publish_page`) |

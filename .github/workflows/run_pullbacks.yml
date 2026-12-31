@@ -1,9 +1,14 @@
 name: Run Pullbacks
-run-name: "Pullbacks #${{ github.run_number }}"      # the title of each run in the list
+run-name: "Pullbacks #${{ github.run_number }}${{ inputs.publish && ' + Pages' || '' }}"      # the title of each run in the list
 
 # This allows you to run it manually with a button click
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Also put the reports on GitHub Pages (PUBLIC: anyone can open them)'
+        type: boolean
+        default: false
 
 # Never run two screeners at once (they would race on the cache)
 concurrency:
@@ -148,3 +153,26 @@ jobs:
           path: ${{ steps.html.outputs.Large }}
           archive: false
           retention-days: 1
+
+      # Step 7: Only with the "publish" box ticked: hand the reports to publish_page.yml (tar keeps the time they were made)
+      - name: Pack the reports for the page
+        if: inputs.publish
+        run: tar -czf page_reports.tgz reports/*.html
+
+      - name: Hand over the reports
+        if: inputs.publish
+        uses: actions/upload-artifact@v4
+        with:
+          name: page-reports
+          path: page_reports.tgz
+          overwrite: true
+          retention-days: 1
+
+  publish-page:
+    needs: run-pullbacks
+    if: inputs.publish
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/publish_page.yml

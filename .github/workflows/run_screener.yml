@@ -169,48 +169,25 @@ jobs:
           archive: false
           retention-days: 1
 
-      # Step 7: Only with the "publish" box ticked: the GitHub Pages site with the published reports of the last 7 days.
-      # The site folder is kept in the cache between published runs (tools/build_reports_page.py adds and removes reports).
-      - name: Restore page history
+      # Step 7: Only with the "publish" box ticked: hand the reports to publish_page.yml (tar keeps the time they were made)
+      - name: Pack the reports for the page
         if: inputs.publish
-        uses: actions/cache/restore@v4
+        run: tar -czf page_reports.tgz reports/*.html
+
+      - name: Hand over the reports
+        if: inputs.publish
+        uses: actions/upload-artifact@v4
         with:
-          path: site
-          key: reports-page-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            reports-page-
+          name: page-reports
+          path: page_reports.tgz
+          overwrite: true
+          retention-days: 1
 
-      - name: Build the page
-        if: inputs.publish
-        run: python tools/build_reports_page.py --days 7
-
-      - name: Save page history
-        if: inputs.publish
-        uses: actions/cache/save@v4
-        with:
-          path: site
-          key: reports-page-${{ github.run_id }}-${{ github.run_attempt }}
-
-      - name: Prepare GitHub Pages
-        if: inputs.publish
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: site
-
-  # Publishes the page. Needs, once: Settings -> Pages -> Source = "GitHub Actions".
-  # The page is only updated by a published run, so old reports stay online until the next one.
   publish-page:
     needs: run-screener
     if: inputs.publish
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
     permissions:
+      contents: read
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - name: Publish on GitHub Pages
-        id: deploy
-        uses: actions/deploy-pages@v5
+    uses: ./.github/workflows/publish_page.yml

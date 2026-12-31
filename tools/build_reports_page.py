@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """
-build_reports_page.py - the GitHub Pages site with the screener reports of the last days (used by run_screener.yml).
+build_reports_page.py - the GitHub Pages site with the screener and pullbacks reports of the last days
+(used by publish_page.yml, which run_screener.yml and run_pullbacks.yml call).
 
 Adds this run's desktop reports to the site folder (which the workflow keeps between published runs), deletes the ones
-made more than --days days ago and writes index.html, newest first. jumps.html, hhhl.html and hhskip.html always open the
-newest report of that kind.
+made more than --days days ago and writes index.html, newest first. jumps.html, hhhl.html, hhskip.html, pullbacks_small.html,
+pullbacks_med.html and pullbacks_large.html always open the newest report of that kind. If the site gets bigger than --max-mb
+(GitHub allows 1 GB), the oldest reports go first.
 
   python tools/build_reports_page.py --reports reports --site site --days 7
 """
@@ -17,40 +19,62 @@ import shutil
 import time
 from zoneinfo import ZoneInfo
 
-NAME = re.compile(r"big_jumps_(\d{8})_\d{4}(?:_(hhhl|hhskip))?\.html")       # desktop reports only, not _lite
-TITLES = {"jumps": "Big jumps", "hhhl": "Higher highs + higher lows", "hhskip": "Higher highs + higher lows, one missed day allowed"}
+# desktop reports only, not the _lite ones
+JUMPS = re.compile(r"big_jumps_(\d{8})_\d{4}(?:_(hhhl|hhskip))?\.html")
+PULLBACKS = re.compile(r"pullbacks_(Small|Med|Large)_\w+_\d\d_(up|down)\.html")
+TITLES = {"jumps": "Big jumps", "hhhl": "Higher highs + higher lows", "hhskip": "Higher highs + higher lows, one missed day allowed",
+          "pullbacks_small": "Pullbacks Small", "pullbacks_med": "Pullbacks Med", "pullbacks_large": "Pullbacks Large"}
 CSS = ("body{font:16px/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;background:#0f1115;color:#e6e6e6}"
        "a{color:#9cdcfe}h2{font-size:1.05rem;margin:1.6rem 0 .3rem;border-bottom:1px solid #2a2f3a}li{margin:.35rem 0}"
        "small{color:#9aa4b2}")
 
 
-def build(reports, site, days, tz="Asia/Hebron", now=None):
+def kind_of(name):
+    """(kind, day of the prices or None) of a report; ("down", None) for a pullbacks _down report; None = not a report."""
+    m = JUMPS.fullmatch(name)
+    if m:
+        return m.group(2) or "jumps", dt.datetime.strptime(m.group(1), "%Y%m%d")
+    m = PULLBACKS.fullmatch(name)
+    if m:
+        return ("pullbacks_" + m.group(1).lower() if m.group(2) == "up" else "down"), None
+    return None
+
+
+def build(reports, site, days, tz="Asia/Hebron", now=None, max_mb=800):
     now = now or time.time()
     os.makedirs(site, exist_ok=True)
     for f in os.listdir(reports) if os.path.isdir(reports) else []:
-        if NAME.fullmatch(f):
+        if kind_of(f):
             shutil.copy2(os.path.join(reports, f), os.path.join(site, f))     # copy2 keeps the time the report was made
     rows = []
     for f in os.listdir(site):
-        m, path = NAME.fullmatch(f), os.path.join(site, f)
-        if not m:
+        got, path = kind_of(f), os.path.join(site, f)
+        if not got:
             os.remove(path)                                                   # index and "newest" pages are rebuilt below
         elif now - os.path.getmtime(path) > days * 86400:
             os.remove(path)
         else:
-            rows.append((os.path.getmtime(path), f, m.group(2) or "jumps", dt.datetime.strptime(m.group(1), "%Y%m%d")))
-    rows.sort(reverse=True)
+            rows.append((os.path.getmtime(path), f, *got))
+    rows.sort(key=lambda r: r[:2], reverse=True)
+    size = {r[1]: os.path.getsize(os.path.join(site, r[1])) for r in rows}
+    while rows and sum(size[r[1]] for r in rows) > max_mb * 1e6:
+        print(f"  over {max_mb} MB: removed {rows[-1][1]}")
+        os.remove(os.path.join(site, rows.pop()[1]))
+    downs = {r[1] for r in rows if r[2] == "down"}
+    rows = [r for r in rows if r[2] != "down"]                                # listed next to their _up report
     out, day = [], None
     for made, f, kind, prices in rows:
         when = dt.datetime.fromtimestamp(made, ZoneInfo(tz))
         if when.date() != day:
             out.append(("</ul>" if day else "") + f"<h2>{when:%A %d %B %Y}</h2><ul>")
             day = when.date()
-        out.append(f'<li>{when:%H:%M} <a href="{html.escape(f)}">{TITLES[kind]}</a> <small>prices of {prices:%a %d %b}</small></li>')
+        down = f.replace("_up.html", "_down.html")
+        note = f"prices of {prices:%a %d %b}" if prices else f'<a href="{html.escape(down)}">falling stocks</a>' if down in downs else ""
+        out.append(f'<li>{when:%H:%M} <a href="{html.escape(f)}">{TITLES[kind]}</a> <small>{note}</small></li>')
     body = "\n".join(out) + "</ul>" if rows else "<p>No reports yet.</p>"
     head = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
     with open(os.path.join(site, "index.html"), "w", encoding="utf-8") as fh:
-        fh.write(f"{head}<title>Screener reports</title><style>{CSS}</style><h1>Screener reports</h1>"
+        fh.write(f"{head}<title>Stock reports</title><style>{CSS}</style><h1>Stock reports</h1>"
                  f"<p><small>The last {days} days, newest first. Times are Palestine time.</small></p>\n{body}</html>")
     for kind in TITLES:
         newest = next((f for _, f, k, _ in rows if k == kind), None)
@@ -65,5 +89,6 @@ if __name__ == "__main__":
     ap.add_argument("--reports", default="reports")
     ap.add_argument("--site", default="site")
     ap.add_argument("--days", type=int, default=7)
+    ap.add_argument("--max-mb", type=int, default=800)
     a = ap.parse_args()
-    print("\n".join(f"  {f}" for _, f, _, _ in build(a.reports, a.site, a.days)) or "no reports")
+    print("\n".join(f"  {f}" for _, f, _, _ in build(a.reports, a.site, a.days, max_mb=a.max_mb)) or "no reports")

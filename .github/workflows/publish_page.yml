@@ -1,0 +1,63 @@
+name: Publish Page
+
+# Puts the reports of a run on GitHub Pages, together with the published reports of the last 7 days.
+# You do not start this one yourself: run_screener.yml and run_pullbacks.yml call it when their "publish" box is ticked.
+# Needs, once: Settings -> Pages -> Source = "GitHub Actions". The page is PUBLIC.
+on:
+  workflow_call:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # One at a time, so two runs cannot drop each other's reports from the history
+    concurrency:
+      group: publish-page
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Get this run's reports
+        uses: actions/download-artifact@v4
+        with:
+          name: page-reports
+
+      # The site folder is kept in the cache between published runs
+      - name: Restore page history
+        uses: actions/cache/restore@v4
+        with:
+          path: site
+          key: reports-page-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            reports-page-
+
+      - name: Build the page
+        run: |
+          tar -xzf page_reports.tgz
+          python3 tools/build_reports_page.py --days 7
+
+      - name: Save page history
+        uses: actions/cache/save@v4
+        with:
+          path: site
+          key: reports-page-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Prepare GitHub Pages
+        uses: actions/upload-pages-artifact@v5
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: site
+
+      - name: Publish on GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
