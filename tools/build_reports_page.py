@@ -19,13 +19,13 @@ import shutil
 import time
 from zoneinfo import ZoneInfo
 
-# desktop reports only, not the _lite ones
+# desktop reports only: not the _lite ones, and not the pullbacks _down ones
 JUMPS = re.compile(r"big_jumps_(\d{8})_\d{4}(?:_(hhhl|hhskip))?\.html")
 OVERNIGHT = re.compile(r"overnight_(spy|r2000_picks)_\d{8}_\d{4}\.html")
-PULLBACKS = re.compile(r"pullbacks_(Small|Med|Large)_\w+_\d\d_(up|down)\.html")
+PULLBACKS = re.compile(r"pullbacks_(Small|Med|Large)_\w+_\d\d_up\.html")
 # the page's columns: (heading, {kind: link text}); <kind>.html always opens the newest report of that kind
 COLUMNS = [
-    ("Jumps and higher highs", {"jumps": "Big jumps", "hhhl": "HH + HL", "hhskip": "HH + HL, one miss allowed"}),
+    ("Jumps and higher highs", {"jumps": "Big jumps", "hhhl": "HH + HL", "hhskip": "HH + HL + skip"}),
     ("SPY plan", {"spy": "SPY picks"}),
     ("Russell plan", {"russell": "Russell picks"}),
     ("Setups", {"pullbacks_small": "Pullbacks Small", "pullbacks_med": "Pullbacks Med", "pullbacks_large": "Pullbacks Large"}),
@@ -42,7 +42,7 @@ CSS = ("body{font:15px/1.5 system-ui,sans-serif;max-width:80rem;margin:1.5rem au
 
 
 def kind_of(name):
-    """(kind, day of the prices or None) of a report; ("down", None) for a pullbacks _down report; None = not a report."""
+    """(kind, day of the prices or None) of a report; None = not shown on the page."""
     m = JUMPS.fullmatch(name)
     if m:
         return m.group(2) or "jumps", dt.datetime.strptime(m.group(1), "%Y%m%d")
@@ -51,11 +51,11 @@ def kind_of(name):
         return ("spy" if m.group(1) == "spy" else "russell"), None
     m = PULLBACKS.fullmatch(name)
     if m:
-        return ("pullbacks_" + m.group(1).lower() if m.group(2) == "up" else "down"), None
+        return "pullbacks_" + m.group(1).lower(), None
     return None
 
 
-def column(heading, kinds, rows, downs, tz):
+def column(heading, kinds, rows, tz):
     """One column: its reports by day, newest first."""
     out, day = [f"<section><h2>{heading}</h2>"], None
     for made, f, kind, prices in rows:
@@ -65,8 +65,7 @@ def column(heading, kinds, rows, downs, tz):
         if when.date() != day:
             out.append(("</ul>" if day else "") + f"<h3>{when:%a %d %b %Y}</h3><ul>")
             day = when.date()
-        down = f.replace("_up.html", "_down.html")
-        note = f"prices of {prices:%a %d %b}" if prices else f'<a href="{html.escape(down)}">falling stocks</a>' if down in downs else ""
+        note = f"prices of {prices:%a %d %b}" if prices else ""
         out.append(f'<li>{when:%H:%M} <a href="{html.escape(f)}">{kinds[kind]}</a>' + (f"<small>{note}</small>" if note else "") + "</li>")
     out.append("</ul></section>" if day else "<p><small>No reports yet.</small></p></section>")
     return "\n".join(out)
@@ -92,9 +91,7 @@ def build(reports, site, days, tz="Asia/Hebron", now=None, max_mb=800):
     while rows and sum(size[r[1]] for r in rows) > max_mb * 1e6:
         print(f"  over {max_mb} MB: removed {rows[-1][1]}")
         os.remove(os.path.join(site, rows.pop()[1]))
-    downs = {r[1] for r in rows if r[2] == "down"}
-    rows = [r for r in rows if r[2] != "down"]                                # listed next to their _up report
-    body = '<div class="cols">' + "\n".join(column(h, kinds, rows, downs, tz) for h, kinds in COLUMNS) + "</div>"
+    body = '<div class="cols">' + "\n".join(column(h, kinds, rows, tz) for h, kinds in COLUMNS) + "</div>"
     head = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
     with open(os.path.join(site, "index.html"), "w", encoding="utf-8") as fh:
         fh.write(f"{head}<title>Stock reports</title><style>{CSS}</style><h1>Stock reports</h1>"
