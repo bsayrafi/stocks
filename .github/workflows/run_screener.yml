@@ -13,6 +13,10 @@ on:
           - jumps
           - hhhl
           - hhskip
+      publish:
+        description: 'Also put the report on GitHub Pages (PUBLIC: anyone can open it)'
+        type: boolean
+        default: false
 
 jobs:
   run-screener:
@@ -128,3 +132,72 @@ jobs:
             data/*.xlsx
             reports/*.html
           retention-days: 1
+
+      # Step 6: Each desktop report as its own link on the run page: click = opens in the browser, no zip
+      # (archive: false takes one file per step; the link's name is the file name)
+      - name: Find the desktop reports
+        id: html
+        run: |
+          mkdir -p site
+          for mode in jumps hhhl hhskip; do
+            if [ "$mode" = "jumps" ]; then pattern='big_jumps_????????_????.html'; else pattern="big_jumps_*_${mode}.html"; fi
+            file=$(find reports -name "$pattern" | sort | tail -n 1)
+            echo "$mode=$file" >> "$GITHUB_OUTPUT"
+            if [ -n "$file" ]; then
+              cp "$file" "site/$mode.html"
+              echo "<p><a href=\"$mode.html\">$mode</a> ($(basename "$file"))</p>" >> links.html
+            fi
+          done
+          if [ -f links.html ]; then
+            { echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Screener reports</title><h1>Screener reports</h1>'
+              cat links.html; } > site/index.html
+          fi
+
+      - name: Open jumps report
+        if: steps.html.outputs.jumps != ''
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.html.outputs.jumps }}
+          archive: false
+          retention-days: 1
+
+      - name: Open hhhl report
+        if: steps.html.outputs.hhhl != ''
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.html.outputs.hhhl }}
+          archive: false
+          retention-days: 1
+
+      - name: Open hhskip report
+        if: steps.html.outputs.hhskip != ''
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.html.outputs.hhskip }}
+          archive: false
+          retention-days: 1
+
+      # Step 7: Only with the "publish" box ticked: hand the same reports to GitHub Pages
+      - name: Prepare GitHub Pages
+        if: inputs.publish && hashFiles('site/index.html') != ''
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  # Publishes the page. Needs, once: Settings -> Pages -> Source = "GitHub Actions".
+  # Every published run replaces the previous page; it stays online until then.
+  publish-page:
+    needs: run-screener
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Publish on GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v5
