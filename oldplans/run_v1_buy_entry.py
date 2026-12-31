@@ -194,7 +194,12 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 ny = ZoneInfo("America/New_York")
-client = StockHistoricalDataClient("PK5FRKKKJACZKSNRT4L4YLEZZ2", "EZ3b13FvSr3cBK4NZ67MYLkJ4VTJjV6QpMY8KqL637gr")
+try:
+    from dotenv import load_dotenv
+    load_dotenv(os.path.join(WORK_DIR, ".env"))      # keys come from .env, never from the code
+except ImportError:
+    pass
+client = StockHistoricalDataClient(os.environ.get("APCA_API_KEY_ID"), os.environ.get("APCA_API_SECRET_KEY"))
 bars = client.get_stock_bars(StockBarsRequest(
     symbol_or_symbols="SPCX",
     timeframe=TimeFrame(15, TimeFrameUnit.Minute),
