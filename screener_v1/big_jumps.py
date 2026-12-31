@@ -1,12 +1,14 @@
 """Big jumps: which stocks made an unusually large move up today, and which have been running for a month.
 
-Used by run_v1_intraday_vwap.py (settings JUMPS / JUMP_FILTERS at the top of that file):
-    python run_v1_intraday_vwap.py --jumps            jumps only (ticker list + daily prices, a few minutes)
-    python run_v1_intraday_vwap.py --jumps --notify   ... and send the report to the phone (ntfy)
-    python run_v1_intraday_vwap.py                    the full v1 screener, which now also writes the jumps report
+Used by run_screener.py (settings JUMPS / JUMP_FILTERS at the top of that file):
+    python run_screener.py --jumps            jumps only (ticker list + daily prices, a few minutes)
+    python run_screener.py --jumps --notify   ... and send the report to the phone (ntfy)
+    python run_screener.py                    the full v1 screener, which now also writes the jumps report
 
-    python run_v1_intraday_vwap.py --hhhl             instead: stocks with HHHL_MIN+ days in a row of higher highs AND higher lows up to the
+    python run_screener.py --hhhl             instead: stocks with HHHL_MIN+ days in a row of higher highs AND higher lows up to the
                                                       last close; same tables and cards, files end in _hhhl (add --jumps for both)
+    python run_screener.py --hhskip           like --hhhl, but one missed day is allowed: HHSKIP_MIN+ such days with at most one
+                                                      other day among them; files end in _hhskip (can be combined with the others)
 
 Output: reports/big_jumps_<bar date>_<time>.html (+ _lite.html for the phone) and data/big_jumps_<bar date>.xlsx
 
@@ -29,13 +31,14 @@ DEFAULTS = {
     "RUN_DAYS": 21,          # "running": up RUN_PCT % over this many trading days, still above its 20-day EMA
     "RUN_PCT": 25.0,
     "MIN_PRICE": 5.0,        # skip penny stocks
-    "MIN_DOLLAR_VOL": 50e6,  # skip stocks trading less than this many dollars a day (20-day average)
+    "MIN_DOLLAR_VOL": 20e6,  # skip stocks trading less than this many dollars a day (20-day average)
     "GROUP_MIN": 3,          # name an industry when at least this many of its stocks jumped
     "MAX_ROWS": 60,          # per table in the HTML report (the Excel file has all)
     "CARDS": 1,              # a v2 setup card (charts, levels, news, analysts, fundamentals) for every stock in the tables
     "MAX_CARDS": 80,         # jumpers first, then runners
     "HHHL_MIN": 2,           # --hhhl: at least this many days in a row, from the last close going back
-    "HHHL_MAX_CARDS": 100,   # --hhhl can list 100-400 stocks: all are in the table, the first ones get a card
+    "HHSKIP_MIN": 3,         # --hhskip: at least this many such days, with at most one missed day among them
+    "HHHL_MAX_CARDS": 100,   # --hhhl / --hhskip can list 100-400 stocks: all are in the table, the first ones get a card
     "NEWS_ROWS": 25,         # latest headline for the first N jumps (Finnhub key needed; 0 = off)
 }
 
@@ -50,6 +53,23 @@ def _hhhl_run(d):
     AND a higher low than the day before. The v2 cards use the same rule but leave out a day still in progress."""
     up = ((d["High"].diff() > 0) & (d["Low"].diff() > 0)).to_numpy()[::-1]
     return int(len(up) if up.all() else np.argmin(up)) if len(up) else 0
+
+
+def _hhskip_run(d):
+    """Like _hhhl_run, but one missed day (no higher high, or no higher low) is allowed. Returns (HH+HL days, date of the missed day or None,
+    that day's change in %). The missed day itself is not counted; one with no HH+HL day before it is just where the run began."""
+    up = ((d["High"].diff() > 0) & (d["Low"].diff() > 0)).to_numpy()
+    n, miss, at = 0, None, 0
+    for i in range(len(up) - 1, 0, -1):
+        if up[i]:
+            n += 1
+        elif miss is None:
+            miss, at = i, n
+        else:
+            break
+    if miss is None or n == at:
+        return n, None, np.nan
+    return n, d.index[miss], (float(d["Close"].iloc[miss]) / float(d["Close"].iloc[miss - 1]) - 1) * 100
 
 
 def measure(data, cfg=None):
@@ -77,6 +97,8 @@ def measure(data, cfg=None):
             continue
         chg = lambda n: (px / float(C.iloc[-1 - n]) - 1) * 100 if len(C) > n else np.nan
         day, run, x = (px / before - 1) * 100, chg(int(c["RUN_DAYS"])), (px / before - 1) * 100 / normal
+        closed = d.iloc[:-1] if unfinished else d                           # up to the last close
+        skip_n, skip_day, skip_chg = _hhskip_run(closed)
         ema20 = float(C.ewm(span=20, adjust=False).mean().iloc[-1])
         rows.append({
             "Ticker": t, "Price": round(px, 2), "Day%": round(day, 1), "xNormal": round(x, 1),
@@ -85,7 +107,8 @@ def measure(data, cfg=None):
             "VsOpen%": round((px / float(d["Open"].iloc[-1]) - 1) * 100, 1),
             "VolX": round(float(d["Volume"].iloc[-1] / avg_vol), 1) if avg_vol else np.nan,
             "5d%": round(chg(5), 1), "Run%": round(run, 1) if np.isfinite(run) else np.nan,
-            "HHHLdays": _hhhl_run(d), "HHHLclose": _hhhl_run(d.iloc[:-1] if unfinished else d),      # incl. today so far / up to the last close
+            "HHHLdays": _hhhl_run(d), "HHHLclose": _hhhl_run(closed),      # incl. today so far / up to the last close
+            "HHSKIPdays": skip_n, "MissedDay": f"{skip_day:%d %b}" if skip_day is not None else "", "Missed%": round(skip_chg, 1),
             "NewHigh": bool(px > float(d["High"].iloc[:-1].max())),          # above every earlier high in the data (1 year)
             "AvgDollarVol$M": round(avg_dv / 1e6),
             "is_jump": day >= c["DAY_PCT"] or (day >= c["DAY_PCT_CALM"] and x >= c["TIMES_NORMAL"]),
@@ -162,6 +185,8 @@ def _table(df, c, link, tip=lambda t: "", first=""):
              ("HH+HL days", "Higher highs and higher lows: how many days in a row, from the "
                             + ("last close" if c.get("_hhhl") else "latest day") + " going back, made a higher high AND a higher low than the day before. "
                             + ("Today is not counted until the market closes" if c.get("_hhhl") else "While the market is open, today counts and can still change")),
+             *([("Missed day", "The one day in this run without both a higher high and a higher low, and the price change that day. Blank = no day missed")]
+               if c.get("_skip") else []),
              ("AH %", "After-hours price against the last regular close"),
              ("ON %", "Overnight price against the last regular close"),
              ("Pre %", "Pre-market price against the last regular close")]
@@ -187,6 +212,7 @@ def _table(df, c, link, tip=lambda t: "", first=""):
         cells = [(r["Day%"], _pct(r["Day%"])), (r["VsOpen%"], _pct(r["VsOpen%"])), (r["xNormal"], f"{r['xNormal']:.1f}x"), (r["VolX"], f"{r['VolX']:.1f}x"),
                  (r["5d%"], _pct(r["5d%"])), (r["Run%"], _pct(r["Run%"])),
                  (r["HHHLdays"], str(r["HHHLdays"])),
+                 *([(r["Missed%"], f"{r['MissedDay']} {_pct(r['Missed%'])}".strip())] if c.get("_skip") else []),
                  *((round(r[k], 1), _pct(r[k])) for k in ("AH%", "ON%", "Pre%"))]
         row_id = f' data-tk="{e(c["_card_id"](r["Ticker"]), quote=True)}"' if c.get("_card_id") else ""      # for the sector / industry bar
         out.append(f"<tr{row_id}><td class='s' data-v='{e(r['Ticker'])}' data-s=\"{e(' '.join((r['Ticker'], r['Name'], r['Industry'])).lower(), quote=True)}\">{name} ${r['Price']:,.2f}{tag}<div class='m'>{sub}</div>{_headline(r)}</td>"
@@ -205,6 +231,8 @@ def _list(df, c, link):
         if link(r["Ticker"]):
             name = f'<a href="#{e(link(r["Ticker"]), quote=True)}">{name}</a>'
         hh = f" &middot; HH+HL days {r['HHHLdays']}"
+        if c.get("_skip") and r["MissedDay"]:
+            hh += f" (missed {r['MissedDay']}, {_pct(r['Missed%'])})"
         ext = "".join(f" &middot; {n} {_pct(r[k])}" for n, k in (("AH", "AH%"), ("ON", "ON%"), ("Pre", "Pre%")) if _pct(r[k]))
         out.append(f"<div class='li'>{name} ${r['Price']:,.2f} <b>{_pct(r['Day%'])}</b>{' <span class=h>1-year high</span>' if r['NewHigh'] else ''}"
                    f"<div class='m'>{e(r['Industry'])}</div><div class='m'>{r['xNormal']:.1f}x normal &middot; vs open ({r['Open']:,.2f}) {_pct(r['VsOpen%'])} &middot; volume {r['VolX']:.1f}x &middot; "
@@ -272,6 +300,10 @@ document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.mat
 
 def _tables(jumps, runs, c):
     """[(heading, explanation, rows, column it starts sorted by)] of this report."""
+    if c.get("_skip"):
+        n = int(c["HHSKIP_MIN"])
+        return [("Higher highs and higher lows, one missed day allowed", f"{n} or more days, up to the last close, with a higher high and a higher low than "
+                 f"the day before, and at most one other day among them. Most days first, then the biggest {int(c['RUN_DAYS'])}-day move.", jumps, "HH+HL days")]
     if c.get("_hhhl"):
         return [("Higher highs and higher lows", f"{int(c['HHHL_MIN'])} or more days in a row, up to the last close, with a higher high and a higher low than the "
                  f"day before. Longest first, then the biggest {int(c['RUN_DAYS'])}-day move.", jumps, "HH+HL days")]
@@ -290,7 +322,7 @@ def _body(jumps, runs, last, scanned, c, now_ny, link, phone=False, note="", tip
     some = lambda v: ", ".join(v[:12]) + (f" and {len(v) - 12} more" if len(v) > 12 else "")
     gl = "".join(f"<li><b>{html.escape(k)}</b>: {len(v)} stocks ({html.escape(some(v))})</li>" for k, v in g)
     sec = lambda x: f'<section class="card bj">{x}</section>'
-    why = ("day-count streak rules showed no edge in your earlier tests." if hh
+    why = ("day-count streak rules showed no edge in your earlier tests" + (", and this version with a missed day has not been tested." if c.get("_skip") else ".") if hh
            else "in your tests, stocks that had jumped did no better than others afterwards.")
     return _CSS + sec(
         f"""<div>{'Market open: today so far, volume not complete.' if live else 'Full trading day.'} {scanned} stocks passed the price and volume limits.</div>
@@ -397,7 +429,7 @@ def v2_cards(tickers, root="."):
 
 def write_html(jumps, runs, last, scanned, c, now_ny, path, root=".", news=None):
     """Writes the desktop report and the phone version (_lite). Returns the file to send to the phone."""
-    what = "Higher highs + higher lows" if c.get("_hhhl") else "Big jumps"
+    what = "Higher highs + higher lows" + (", one miss allowed" if c.get("_skip") else "") if c.get("_hhhl") else "Big jumps"
     title = f"{what} {last:%a %d %b %Y} (made {now_ny:%d %b %H:%M} New York)"
     names = list(dict.fromkeys([*jumps["Ticker"].head(int(c["MAX_ROWS"])), *runs["Ticker"].head(int(c["MAX_ROWS"]))]))
     v2, cards = None, {}
@@ -435,42 +467,45 @@ def write_html(jumps, runs, last, scanned, c, now_ny, path, root=".", news=None)
 
 
 def run(data, cfg=None, info=None, ext=None, news=None, notify=None, root=".", mode="jumps"):
-    """Whole report from daily prices. mode "jumps" = Jumped + Running; "hhhl" = HHHL_MIN+ days of higher highs and higher lows.
+    """Whole report from daily prices. mode "jumps" = Jumped + Running; "hhhl" = HHHL_MIN+ days of higher highs and higher lows;
+    "hhskip" = HHSKIP_MIN+ such days with at most one missed day among them.
     Returns (first table, runners, html path)."""
     c = {**DEFAULTS, **(cfg or {})}
-    hh = c["_hhhl"] = mode == "hhhl"
+    skip = c["_skip"] = mode == "hhskip"
+    hh = c["_hhhl"] = mode in ("hhhl", "hhskip")               # both count from the last close and share the page
+    least = int(c["HHSKIP_MIN"] if skip else c["HHHL_MIN"])
     allrows, last = measure(data, c)
     if allrows.empty:
         print(f"[{mode}] no usable prices - no report")
         return allrows, allrows, None
     if hh:
         c["MAX_CARDS"], c["MAX_ROWS"] = c["HHHL_MAX_CARDS"], len(allrows)
-        allrows["HHHLdays"] = allrows["HHHLclose"]                 # this report counts from the last close
-        keep = allrows[allrows["HHHLdays"] >= c["HHHL_MIN"]].sort_values(["HHHLdays", "Run%"], ascending=False)
+        allrows["HHHLdays"] = allrows["HHSKIPdays" if skip else "HHHLclose"]      # this report counts from the last close
+        keep = allrows[allrows["HHHLdays"] >= least].sort_values(["HHHLdays", "Run%"], ascending=False)
     else:
         keep = allrows[allrows["is_jump"] | allrows["is_run"]].sort_values("xNormal", ascending=False)
-    keep = add_details(keep.drop(columns="HHHLclose").reset_index(drop=True), info, ext)
+    keep = add_details(keep.drop(columns=["HHHLclose", "HHSKIPdays"] + ([] if skip else ["MissedDay", "Missed%"])).reset_index(drop=True), info, ext)
     jumps, runs = (keep, keep.iloc[:0].copy()) if hh else (keep[keep["is_jump"]].copy(), keep[keep["is_run"]].sort_values("Run%", ascending=False).copy())
     now_ny = datetime.now(ZoneInfo("America/New_York"))
     for d in ("reports", "data"):
         os.makedirs(os.path.join(root, d), exist_ok=True)
-    end = "_hhhl" if hh else ""
+    end = f"_{mode}" if hh else ""
     path = os.path.join(root, "reports", f"big_jumps_{last:%Y%m%d}_{now_ny:%H%M}{end}.html")
     phone = write_html(jumps, runs, last, len(allrows), c, now_ny, path, root, news)
     xl = os.path.join(root, "data", f"big_jumps_{last:%Y%m%d}{end}.xlsx")
     with pd.ExcelWriter(xl, engine="openpyxl") as w:
-        for name, d in ((("HHHL", jumps),) if hh else (("Jumped", jumps), ("Running", runs))):
+        for name, d in (((mode.upper(), jumps),) if hh else (("Jumped", jumps), ("Running", runs))):
             d.drop(columns=["is_jump", "is_run"]).to_excel(w, sheet_name=name, index=False)
             w.sheets[name].freeze_panes = "B2"
     g = groups(jumps, c["GROUP_MIN"])
     if hh:
         top = ", ".join(f"{t} {n}d" for t, n in zip(jumps["Ticker"][:10], jumps["HHHLdays"]))
-        text = f"{len(jumps)} stocks with {int(c['HHHL_MIN'])}+ days of higher highs and higher lows." + (f" Most: {', '.join(k for k, _ in g[:3])}." if g else "")
+        text = f"{len(jumps)} stocks with {least}+ days of higher highs and higher lows{', one missed day allowed' if skip else ''}." + (f" Most: {', '.join(k for k, _ in g[:3])}." if g else "")
     else:
         top = ", ".join(f"{t} +{x:.0f}%" for t, x in zip(jumps["Ticker"][:10], jumps["Day%"]))
         text = f"{len(jumps)} jumped, {len(runs)} running." + (f" Together: {', '.join(k for k, _ in g[:3])}." if g else "")
     text += f" {top}" if top else ""
     print(f"[{mode}] {last:%d %b %Y}: {text}\n[{mode}] {path}\n[{mode}] {xl}")
     if notify:
-        notify(phone, title=f"{'HH+HL' if hh else 'Big jumps'} {last:%d %b}", message=text)
+        notify(phone, title=f"{'HH+HL, one miss allowed' if skip else 'HH+HL' if hh else 'Big jumps'} {last:%d %b}", message=text)
     return jumps, runs, path

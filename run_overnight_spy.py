@@ -13,14 +13,14 @@ Plan (Bassem_finance project doc: overnight-plan-0.3-refill-spy-hysteresis.md):
   more normal daily ranges. A skipped stock's slot goes to the next rank (up to 5). MOC buy before 15:50 NY, OPG sell at the next open, 8% stop (OCA with the OPG sell).
 
 Edit the settings below to change the plan. Command-line flags still win, e.g.
-   python run_overnight_5stocks_spyfilter.py --notify
-   python run_overnight_5stocks_spyfilter.py --spy-status      # SPY filter state only (any time, weekends too)
-   python run_overnight_5stocks_spyfilter.py --review          # paper-trading results so far
-Its own log (overnight_gap/live_picks_g2refill_spyfilter_skips_ndx.csv with UNIVERSE = "sp500+ndx",
-live_picks_g2refill_spyfilter_skips.csv with "sp500"; before the candle rules it was ..._spyfilter_ndx.csv) and HTML report
-(reports/overnight_g2refill_picks_spyfilter_skips_ndx_<date>_<time>.html), so it runs side by side with
-run_overnight_5stocks_percentAbove.py (old SPY rule) and run_overnight_top_green_picks.py (current plan).
-Changing any setting gives it a different log name, so results never mix.
+   python run_overnight_spy.py --notify
+   python run_overnight_spy.py --spy-status      # SPY filter state only (any time, weekends too)
+   python run_overnight_spy.py --review          # paper-trading results so far
+Its own log (overnight_gap/live_picks_spy.csv; until 31 Dec 2026 live_picks_g2refill_spyfilter_skips_ndx.csv, and before
+the candle rules live_picks_g2refill_spyfilter_ndx.csv) and HTML report
+(reports/overnight_spy_<date>_<time>.html), separate from
+the older plans oldplans/run_overnight_5stocks_percentAbove.py (old SPY rule) and oldplans/run_overnight_top_green_picks.py.
+Changing any setting gives it a different log name, so results never mix (the report name stays the same).
 """
 # ---- plan settings ----------------------------------------------------------
 MIN_UP = 0.3            # buy only if the price is at least this % above today's open (0 = just green)
@@ -40,6 +40,8 @@ LOW_MOVE = 2.5          # report line: advise not to trade when the top 5 stocks
 STOP_BELOW_PEAK = 8     # plan health: at a month end, this % or more below the plan's highest value = STOP, hold the index
 RESTART_WITHIN = 4      # ... and trade again once it is back within this % of the peak (STOP_BELOW_PEAK = 0: no line)
 UNIVERSE = "sp500+ndx"  # stocks to rank: "sp500" or "sp500+ndx" (S&P 500 plus Nasdaq-100 members)
+LOG_NAME = "live_picks_spy"    # log file: overnight_gap/<LOG_NAME>.csv (a tag is added if a setting above is changed)
+REPORT_NAME = "overnight_spy"  # report file: reports/<REPORT_NAME>_<date>_<time>.html
 # -----------------------------------------------------------------------------
 
 import os
@@ -49,7 +51,8 @@ import sys
 for flag, value in (("--min-up", MIN_UP), ("--max-rank", MAX_RANK), ("--capital", CAPITAL),
                     ("--spy-band", SPY_BAND), ("--below-beta", BELOW_BETA_MAX), ("--bounce-pct", BOUNCE_PCT),
                     ("--bounce-days", BOUNCE_DAYS), ("--bounce-max-below", BOUNCE_MAX_BELOW),
-                    ("--young-sma-days", YOUNG_SMA_DAYS), ("--universe", UNIVERSE),
+                    ("--young-sma-days", YOUNG_SMA_DAYS), ("--universe", UNIVERSE), ("--report-name", REPORT_NAME),
+                    ("--log-name", LOG_NAME),
                     ("--skip-gap", SKIP_GAP), ("--low-move", LOW_MOVE),
                     ("--health-stop", STOP_BELOW_PEAK), ("--health-back", RESTART_WITHIN)):
     if value is not None and flag not in sys.argv:

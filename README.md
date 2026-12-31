@@ -9,10 +9,8 @@ The scripts you start live right here in the project root:
 | Script | What it runs | Also started by |
 |---|---|---|
 | `run_v2_setups.py` | v2 setup screener (`enrich_html_v2`) | workflow `run_v2_setups`, the local report server |
-| `run_v2_backtest.py` | walk-forward backtest of the v2 setups | by hand |
-| `run_v1_intraday_vwap.py` | v1 screener + intraday VWAP levels; `--jumps` = only the big jumps report, a few minutes (`screener_v1/big_jumps.py`), `--hhhl` = the same report for stocks with 2+ days in a row of higher highs and higher lows, `--notify` = send it to the phone | workflow `run_v1_intraday_vwap` |
-| `run_overnight_top_green_picks.py` | evening picks for the overnight top-green plan (~15:30-15:45 New York) | by hand |
-| `run_overnight_5stocks_percentAbove.py` | evening picks for the overnight G2 + refill plan: first 3 of ranks 1-`MAX_RANK` that are `MIN_UP`% above the open - both set at the top of the file (`overnight_gap/live_picker_g2refill.py`; each setting has its own log and report) | by hand |
+| `run_screener.py` | v1 screener + intraday VWAP levels; `--jumps` = only the big jumps report, a few minutes (`screener_v1/big_jumps.py`), `--hhhl` = the same report for stocks with 2+ days in a row of higher highs and higher lows, `--hhskip` = the same with one missed day allowed (3+ days), `--notify` = send it to the phone; full guide: `screener_v1/BIG_JUMPS.md` | workflow `run_v1_intraday_vwap` |
+| `run_overnight_spy.py` | evening picks for the S&P 500 overnight plan with the SPY filter (~15:30-15:45 New York); settings at the top of the file, rules in `overnight_gap/PLAN_overnight_spyfilter.md` | by hand |
 | `run_macro_scan.py` | sector rotation + macro regime scan | workflow `run_macro_scan` |
 | `shellscripts/run_local.sh` | any script with the API keys from `.env` | by hand |
 | `shellscripts/run_tsm_live_signal.sh` | launchd wrapper | launchd on the Mac |
@@ -43,6 +41,9 @@ Older plans, kept in `oldplans/` (run them from the project root):
 | `oldplans/run_overnight_3ll_backtest.py` | 3-lower-lows overnight backtest | by hand |
 | `oldplans/run_overnight_hhr_backtest.py` | "two higher highs, then a red candle" overnight backtest | by hand |
 | `oldplans/run_streak_alert.py` | daily 3-4 day streak alert (`leaders/`), no edge in the backtests | launchd `com.bassem.streak-alert` via `shellscripts/run_streak_alert.sh`, if still loaded |
+| `oldplans/run_overnight_top_green_picks.py` | evening picks for the overnight top-green plan (~15:30-15:45 New York) | by hand |
+| `oldplans/run_overnight_5stocks_percentAbove.py` | evening picks for the overnight G2 + refill plan: first 3 of ranks 1-`MAX_RANK` that are `MIN_UP`% above the open - both set at the top of the file (`overnight_gap/live_picker_g2refill.py`; each setting has its own log and report) | by hand |
+| `oldplans/run_v2_backtest.py` | walk-forward backtest of the v2 setups | by hand |
 
     python run_v2_setups.py refresh
     ./shellscripts/run_local.sh run_v1_buy_entry.py                # with keys from .env

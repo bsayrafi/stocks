@@ -46,13 +46,13 @@ The **"current plan"** it is compared with is the same, except: ranks 1-3 only (
 Repo: `pworkspace/stocks` (Windows PC; the Mac at `~/Documents/pworkspace/stocks` syncs via GitHub).
 
 ```
-python run_overnight_5stocks_percentAbove.py --notify          # tonight's picks, pushed to the phone (ntfy)
-python run_overnight_5stocks_percentAbove.py --review          # paper-trading results so far
-python run_overnight_top_green_picks.py --notify               # the current plan, for comparison
-python run_overnight_top_green_picks.py --review
+python oldplans/run_overnight_5stocks_percentAbove.py --notify          # tonight's picks, pushed to the phone (ntfy)
+python oldplans/run_overnight_5stocks_percentAbove.py --review          # paper-trading results so far
+python oldplans/run_overnight_top_green_picks.py --notify               # the current plan, for comparison
+python oldplans/run_overnight_top_green_picks.py --review
 ```
 
-Settings at the top of `run_overnight_5stocks_percentAbove.py` (flags override them for one run):
+Settings at the top of `oldplans/run_overnight_5stocks_percentAbove.py` (flags override them for one run):
 
 ```python
 MIN_UP = 0.3       # % above today's open (0 = just green)
@@ -238,9 +238,9 @@ Quick tests (`candidate_plans/run_overnight_tweak_*.py`) and follow-ups:
 
 | File | What |
 |---|---|
-| `run_overnight_5stocks_percentAbove.py` | runner for this plan (settings at the top) |
+| `oldplans/run_overnight_5stocks_percentAbove.py` | runner for this plan (settings at the top) |
 | `overnight_gap/live_picker_g2refill.py` | picking logic for this plan |
-| `run_overnight_top_green_picks.py`, `overnight_gap/live_picker.py` | the current plan |
+| `oldplans/run_overnight_top_green_picks.py`, `overnight_gap/live_picker.py` | the current plan |
 | `candidate_plans/run_overnight_g2_refill_full_test.py` | the full 10-year test (caches in `cache/overnight_full_test/`) |
 | `candidate_plans/overnight_tweaks/ibkr_fees.py` | IBKR Tiered fee model |
 | `candidate_plans/overnight_tweaks/results/` | all reports and trade CSVs |

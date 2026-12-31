@@ -133,10 +133,12 @@ FILTER_RULES = [
 # ---------------------------------------------------------------------------
 # Big jumps report (screener_v1/big_jumps.py): reports/big_jumps_*.html + data/big_jumps_*.xlsx
 # ---------------------------------------------------------------------------
-#   python run_v1_intraday_vwap.py --jumps            only the jumps report (a few minutes, no fundamentals)
-#   python run_v1_intraday_vwap.py --jumps --notify   ... and send it to the phone (NTFY_TOPIC)
-#   python run_v1_intraday_vwap.py --hhhl             instead: stocks with HHHL_MIN+ days in a row of higher highs AND higher
+#   python run_screener.py --jumps            only the jumps report (a few minutes, no fundamentals)
+#   python run_screener.py --jumps --notify   ... and send it to the phone (NTFY_TOPIC)
+#   python run_screener.py --hhhl             instead: stocks with HHHL_MIN+ days in a row of higher highs AND higher
 #                                                     lows up to the last close (reports/big_jumps_*_hhhl.html); --jumps --hhhl = both
+#   python run_screener.py --hhskip           like --hhhl, but one missed day is allowed: HHSKIP_MIN+ such days with at most
+#                                                     one other day among them (reports/big_jumps_*_hhskip.html)
 #   The full run writes it too, for its own (narrower) ticker list. ENABLED 0 = not in the full run.
 JUMPS = {
     "ENABLED": 1,
@@ -146,11 +148,12 @@ JUMPS = {
     "RUN_DAYS": 21,          # running = up RUN_PCT % in this many trading days, above the 20-day EMA
     "RUN_PCT": 25,
     "MIN_PRICE": 5,
-    "MIN_DOLLAR_VOL": 50e6,  # average dollars traded per day
+    "MIN_DOLLAR_VOL": 20e6,  # average dollars traded per day (price x shares); Finviz only limits the number of shares
     "CARDS": 1,              # below the tables: a v2 setup card for each stock (0 = tables only, faster)
     "MAX_CARDS": 80,
     "HHHL_MIN": 2,           # --hhhl: at least this many days in a row, from the last close going back
-    "HHHL_MAX_CARDS": 100,   # --hhhl: cards for the first ones; the table always has all
+    "HHSKIP_MIN": 3,         # --hhskip: at least this many such days, with at most one missed day among them
+    "HHHL_MAX_CARDS": 100,   # --hhhl / --hhskip: cards for the first ones; the table always has all
 }
 # Ticker list for --jumps: my_filters WITHOUT the beta and short-interest limits, which would hide many jumpers (e.g. NVDA, MU)
 JUMP_FILTERS = {k: v for k, v in my_filters.items() if k not in ("Beta", "Float Short")}
@@ -349,7 +352,7 @@ def writeFilteredFile(bucket_results):
 
 def jumpsReport(data, mode="jumps"):
     """Write the big jumps report from daily prices; --notify also sends it to the phone.
-    mode "hhhl" = the higher highs + higher lows report."""
+    mode "hhhl" = the higher highs + higher lows report; "hhskip" = the same with one missed day allowed."""
     from screener_v1 import big_jumps
     from screener_v1.cached_ticker import CachedTicker
     from screener_v1.pre_market import prefetch_extended_hours
@@ -373,7 +376,7 @@ def jumpsReport(data, mode="jumps"):
 
 
 def runJumpsOnly(modes):
-    """--jumps / --hhhl: own ticker list and prices; the screener's saved price files are not touched."""
+    """--jumps / --hhhl / --hhskip: own ticker list and prices; the screener's saved price files are not touched."""
     import yfinance as yf
     names = sorted(set().union(*tickers_v2.fetch_tickers(JUMP_FILTERS)))
     if not names:
@@ -393,7 +396,7 @@ def runJumpsOnly(modes):
         jumpsReport(data, mode)
 
 
-jumpModes = [m for m in ("jumps", "hhhl") if f"--{m}" in sys.argv]
+jumpModes = [m for m in ("jumps", "hhhl", "hhskip") if f"--{m}" in sys.argv]
 if jumpModes:
     runJumpsOnly(jumpModes)
     sys.exit(0)

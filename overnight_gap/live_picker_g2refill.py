@@ -3,8 +3,8 @@
 live_picker_g2refill.py - evening picks for the overnight G2 + refill plan (ranks 4-5, up 0.3%+ from the open),
 optionally with the 4-value SPY filter (1% hysteresis + bounce rule).
 Run it about 15:30-15:45 New York time (22:30-22:45 Palestine time in winter), from the repo root:
-    python run_overnight_5stocks_percentAbove.py     # 0.3% + refill, SPY above its 200-day average (old filter)
-    python run_overnight_5stocks_spyfilter.py        # 0.3% + refill with the 4-value SPY filter
+    python oldplans/run_overnight_5stocks_percentAbove.py     # 0.3% + refill, SPY above its 200-day average (old filter)
+    python run_overnight_spy.py        # 0.3% + refill with the 4-value SPY filter
 
 Rules (candidate plan: candidate_plans/run_overnight_tweak_g2_combos.py, full test in
 candidate_plans/run_overnight_g2_refill_full_test.py; SPY filter tests in candidate_plans/run_overnight_spy_*.py;
@@ -56,13 +56,15 @@ full description in the Bassem_finance project doc overnight-plan-0.3-refill-spy
 Same data, earnings checks, HTML report and phone alert as the current plan (live_picker.py); only the
 picking rule differs. Each setting has its own log (overnight_gap/live_picks_g2refill<tag>.csv) and HTML
 report (reports/overnight_g2refill_picks<tag>_<date>_<time>.html), so the plans can be paper-traded side by side.
+--report-name and --log-name change those names (run_overnight_spy.py: reports/overnight_spy_<date>_<time>.html
+and overnight_gap/live_picks_spy.csv; its log still gets a tag when a setting differs from the agreed plan).
 
 Usage (from the repo root)
-  python run_overnight_5stocks_percentAbove.py                          # tonight's picks
-  python run_overnight_5stocks_percentAbove.py --capital 25000 --notify # ... with share counts, pushed to your phone
-  python run_overnight_5stocks_percentAbove.py --review                 # paper-trading results so far
-  python run_overnight_5stocks_percentAbove.py --min-up 0.25            # the 0.25% version (own log and report)
-  python run_overnight_5stocks_spyfilter.py --spy-status                # SPY filter state only (any time, weekends too)
+  python oldplans/run_overnight_5stocks_percentAbove.py                          # tonight's picks
+  python oldplans/run_overnight_5stocks_percentAbove.py --capital 25000 --notify # ... with share counts, pushed to your phone
+  python oldplans/run_overnight_5stocks_percentAbove.py --review                 # paper-trading results so far
+  python oldplans/run_overnight_5stocks_percentAbove.py --min-up 0.25            # the 0.25% version (own log and report)
+  python run_overnight_spy.py --spy-status                # SPY filter state only (any time, weekends too)
 """
 import argparse
 import datetime as dt
@@ -79,6 +81,7 @@ import live_picker as lp  # noqa: E402
 LOG_PATH = os.path.join(HERE, "live_picks_g2refill.csv")
 LABEL = "Overnight G2 + refill picks"
 FILE_PREFIX = "overnight_g2refill_picks"
+SPY_PLAN_TAG = "_spyfilter_skips_ndx"                 # tag of the agreed SPY plan (run_overnight_spy.py)
 SLOTS = 3
 MAX_RANK = 5
 MIN_UP = 0.3          # % above today's open
@@ -596,6 +599,10 @@ def main():
     ap.add_argument("--stop-pct", type=float, default=8.0, help="safety stop below the fill, %% (0 = off)")
     ap.add_argument("--source", choices=["auto", "alpaca", "yahoo"], default="auto")
     ap.add_argument("--notify", action="store_true", help="push the picks to your phone via ntfy")
+    ap.add_argument("--report-name", default=None,
+                    help="start of the HTML report file name (default: overnight_g2refill_picks + the settings tag)")
+    ap.add_argument("--log-name", default=None,
+                    help="log file name without .csv (default: live_picks_g2refill + the settings tag)")
     ap.add_argument("--no-log", action="store_true")
     ap.add_argument("--no-html", action="store_true")
     ap.add_argument("--review", action="store_true", help="paper-trading results of logged picks")
@@ -610,6 +617,11 @@ def main():
                                             + (f"_gap{a.skip_gap:g}" if a.skip_gap > 0 else ""))
     tag = variant_tag(a.max_rank, a.min_up, sf) + skip_tag + ("_ndx" if a.universe == "sp500+ndx" else "")
     log_path = LOG_PATH.replace(".csv", f"{tag}.csv")
+    if a.log_name:                                    # the agreed SPY plan gets the short name, other settings keep a tag
+        old_path, log_path = log_path, os.path.join(HERE, a.log_name + ("" if tag == SPY_PLAN_TAG else tag) + ".csv")
+        if tag == SPY_PLAN_TAG and os.path.exists(old_path) and not os.path.exists(log_path):
+            os.rename(old_path, log_path)             # log from before 31 Dec 2026: keep its history
+            print(f"Log renamed: {os.path.basename(old_path)} -> {os.path.basename(log_path)}")
     if a.spy_status:
         return spy_status(sf, dt.datetime.now(lp.NY).date())
     if a.review:
@@ -723,7 +735,7 @@ def main():
     if not a.no_html:
         try:
             lp.build_html(tbl, market_ok, spy, now_ny, source, earn_src, a.capital, SLOTS, notify_phone=a.notify,
-                          label=label, file_prefix=FILE_PREFIX + tag,
+                          label=label, file_prefix=a.report_name or FILE_PREFIX + tag,
                           rules_html=rules_html(SLOTS, a.max_rank, a.min_up, sf, a.skip_gap, a.skip_hanging_man))
             html_ok = True
         except Exception as e:

@@ -71,7 +71,7 @@ def screener_tickers() -> list[str]:
             with open(p, "rb") as f:
                 cols |= set(pickle.load(f)["data"].columns.get_level_values(1))
     if not cols:
-        raise SystemExit("no data/{l,m,s}market_data.pkl found - run run_v1_intraday_vwap.py first")
+        raise SystemExit("no data/{l,m,s}market_data.pkl found - run run_screener.py first")
     return sorted(cols - {"SPY"})
 
 

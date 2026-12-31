@@ -10,7 +10,7 @@ with a relaxed SPY market filter:
 Buy up to 3 heavily traded S&P 500 stocks at the close, sell them at the next morning's open.
 
 **Status (20 Dec 2026):** rules agreed, backtested, and **coded in the live picker** as a separate paper-trading
-track: `python run_overnight_5stocks_spyfilter.py` (own log `overnight_gap/live_picks_g2refill_spyfilter.csv`),
+track: `python run_overnight_spy.py` (own log `overnight_gap/live_picks_spy.csv`),
 next to the current plan and plain 0.3% + refill. See section 5.
 On Fri 18 Dec 2026 SPY closed at 727.39 after a ~5.9% three-day rally off Tue 15 Dec's low. `--spy-status`
 (dividend-adjusted, as the plan uses): SMA200 731.55, SPY -0.57%, 10-day low 686.33 (+5.98%), switch OFF ->
@@ -309,8 +309,8 @@ python candidate_plans/run_overnight_spy_bounce_detail.py --main 2,10,1.5       
 | `candidate_plans/run_overnight_spy_bounce_detail.py` | bounce grid, leave-out episodes, trade splits, trade list |
 | `candidate_plans/overnight_tweaks/results/spy_*_2026-12-20*.txt` | all reports |
 | `candidate_plans/run_overnight_g2_refill_full_test.py` | the 13 Dec full test (data, panel, stop replay, IBKR fees) |
-| `run_overnight_5stocks_spyfilter.py` | **runner for this plan** (settings at the top) |
-| `run_overnight_5stocks_percentAbove.py` | runner for plain 0.3% + refill (old SPY rule, unchanged) |
+| `run_overnight_spy.py` | **runner for this plan** (settings at the top) |
+| `oldplans/run_overnight_5stocks_percentAbove.py` | runner for plain 0.3% + refill (old SPY rule, unchanged) |
 | `overnight_gap/live_picker_g2refill.py` | picking logic for both (SPY filter options off by default) |
 
 ---
@@ -318,20 +318,20 @@ python candidate_plans/run_overnight_spy_bounce_detail.py --main 2,10,1.5       
 ## 5. Live picker (built 20 Dec 2026)
 
 ```
-python run_overnight_5stocks_spyfilter.py --notify        # tonight's picks (15:30-15:45 New York), pushed to the phone
-python run_overnight_5stocks_spyfilter.py --spy-status    # SPY filter state only - any time, weekends too
-python run_overnight_5stocks_spyfilter.py --review        # paper-trading results so far
+python run_overnight_spy.py --notify        # tonight's picks (15:30-15:45 New York), pushed to the phone
+python run_overnight_spy.py --spy-status    # SPY filter state only - any time, weekends too
+python run_overnight_spy.py --review        # paper-trading results so far
 ```
 
-- Settings at the top of `run_overnight_5stocks_spyfilter.py`: `MIN_UP = 0.3`, `MAX_RANK = 5`, `CAPITAL = 180000`,
+- Settings at the top of `run_overnight_spy.py`: `MIN_UP = 0.3`, `MAX_RANK = 5`, `CAPITAL = 180000`,
   `SPY_BAND = 1`, `BELOW_BETA_MAX = 2`, `BOUNCE_PCT = 2`, `BOUNCE_DAYS = 10`, `BOUNCE_MAX_BELOW = 1.5`
   (`SPY_BAND = 0` + `BOUNCE_PCT = 0` = old rule). Flags override them for one run (`--spy-band`, `--below-beta`,
   `--bounce-pct`, `--bounce-days`, `--bounce-max-below`).
-- Logs: the agreed settings log to `overnight_gap/live_picks_g2refill_spyfilter.csv` (HTML
-  `reports/overnight_g2refill_picks_spyfilter_<date>_<time>.html`); any other setting gets its own tagged log.
+- Logs: the agreed settings log to `overnight_gap/live_picks_spy.csv` (HTML
+  `reports/overnight_spy_<date>_<time>.html`); any other setting gets its own tagged log.
   The log adds `spy_filter`, `spy_switch`, `spy_vs_sma200_pct`, `spy_vs_low_pct`, `beta_limit` columns.
 - Code: `overnight_gap/live_picker_g2refill.py` (`spy_filter()`, `make_picks_g2(..., sf, spy_adj)`); the SPY options
-  are off by default, so `run_overnight_5stocks_percentAbove.py` and its log are unchanged (tested identical).
+  are off by default, so `oldplans/run_overnight_5stocks_percentAbove.py` and its log are unchanged (tested identical).
   `overnight_gap/live_picker.py` only got backward-compatible additions (filter line in the console / HTML / phone
   reports, optional extra log columns).
 - The switch is worked out each run from SPY's **dividend-adjusted** daily closes (Yahoo "Adj Close", as in the

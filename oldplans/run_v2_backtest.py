@@ -34,6 +34,13 @@ tickers = [
 
 
 
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repo root (this file is in oldplans/)
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+
 from setups_v2.backtest_v2 import backtest
 
 
