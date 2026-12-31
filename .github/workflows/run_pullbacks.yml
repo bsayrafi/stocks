@@ -157,7 +157,7 @@ jobs:
       # Step 7: Only with the "publish" box ticked: hand the reports to publish_page.yml (tar keeps the time they were made)
       - name: Pack the reports for the page
         if: inputs.publish
-        run: tar -czf page_reports.tgz reports/*.html
+        run: find reports -name '*.html' | tar -czf page_reports.tgz -T -      # no reports = an empty file, the page stays as it is
 
       - name: Hand over the reports
         if: inputs.publish

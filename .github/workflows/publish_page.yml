@@ -1,7 +1,7 @@
 name: Publish Page
 
 # Puts the reports of a run on GitHub Pages, together with the published reports of the last 7 days.
-# You do not start this one yourself: run_screener.yml and run_pullbacks.yml call it when their "publish" box is ticked.
+# You do not start this one yourself: the screener, pullbacks and overnight workflows call it when their "publish" box is ticked.
 # Needs, once: Settings -> Pages -> Source = "GitHub Actions". The page is PUBLIC.
 on:
   workflow_call:

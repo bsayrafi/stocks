@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-build_reports_page.py - the GitHub Pages site with the screener and pullbacks reports of the last days
-(used by publish_page.yml, which run_screener.yml and run_pullbacks.yml call).
+build_reports_page.py - the GitHub Pages site with the reports of the last days, in four columns: jumps and higher
+highs, SPY plan, Russell plan, setups (used by publish_page.yml, which the run_*.yml workflows call).
 
 Adds this run's desktop reports to the site folder (which the workflow keeps between published runs), deletes the ones
-made more than --days days ago and writes index.html, newest first. jumps.html, hhhl.html, hhskip.html, pullbacks_small.html,
-pullbacks_med.html and pullbacks_large.html always open the newest report of that kind. If the site gets bigger than --max-mb
+made more than --days days ago and writes index.html, newest first. jumps.html, hhhl.html, hhskip.html, spy.html,
+russell.html and pullbacks_small / _med / _large.html always open the newest report of that kind. If the site gets bigger than --max-mb
 (GitHub allows 1 GB), the oldest reports go first.
 
   python tools/build_reports_page.py --reports reports --site site --days 7
@@ -21,12 +21,24 @@ from zoneinfo import ZoneInfo
 
 # desktop reports only, not the _lite ones
 JUMPS = re.compile(r"big_jumps_(\d{8})_\d{4}(?:_(hhhl|hhskip))?\.html")
+OVERNIGHT = re.compile(r"overnight_(spy|r2000_picks)_\d{8}_\d{4}\.html")
 PULLBACKS = re.compile(r"pullbacks_(Small|Med|Large)_\w+_\d\d_(up|down)\.html")
-TITLES = {"jumps": "Big jumps", "hhhl": "Higher highs + higher lows", "hhskip": "Higher highs + higher lows, one missed day allowed",
-          "pullbacks_small": "Pullbacks Small", "pullbacks_med": "Pullbacks Med", "pullbacks_large": "Pullbacks Large"}
-CSS = ("body{font:16px/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;background:#0f1115;color:#e6e6e6}"
-       "a{color:#9cdcfe}h2{font-size:1.05rem;margin:1.6rem 0 .3rem;border-bottom:1px solid #2a2f3a}li{margin:.35rem 0}"
-       "small{color:#9aa4b2}")
+# the page's columns: (heading, {kind: link text}); <kind>.html always opens the newest report of that kind
+COLUMNS = [
+    ("Jumps and higher highs", {"jumps": "Big jumps", "hhhl": "HH + HL", "hhskip": "HH + HL, one miss allowed"}),
+    ("SPY plan", {"spy": "SPY picks"}),
+    ("Russell plan", {"russell": "Russell picks"}),
+    ("Setups", {"pullbacks_small": "Pullbacks Small", "pullbacks_med": "Pullbacks Med", "pullbacks_large": "Pullbacks Large"}),
+]
+TITLES = {k: t for _, kinds in COLUMNS for k, t in kinds.items()}
+CSS = ("body{font:15px/1.5 system-ui,sans-serif;max-width:80rem;margin:1.5rem auto;padding:0 1rem;background:#0f1115;color:#e6e6e6}"
+       "h1{font-size:1.5rem;margin:0}a{color:#9cdcfe}small{color:#9aa4b2}"
+       ".cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin-top:1rem;align-items:start}"
+       "@media(max-width:60rem){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}"
+       "@media(max-width:34rem){.cols{grid-template-columns:minmax(0,1fr)}}"
+       "section{background:#171a21;border:1px solid #262c39;border-radius:10px;padding:.8rem 1rem 1rem}"
+       "h2{font-size:1.1rem;margin:0 0 .2rem}h3{font-size:.85rem;color:#9aa4b2;font-weight:600;margin:.9rem 0 .2rem;"
+       "border-bottom:1px solid #2a2f3a}ul{list-style:none;margin:0;padding:0}li{margin:.35rem 0}li small{display:block}")
 
 
 def kind_of(name):
@@ -34,10 +46,30 @@ def kind_of(name):
     m = JUMPS.fullmatch(name)
     if m:
         return m.group(2) or "jumps", dt.datetime.strptime(m.group(1), "%Y%m%d")
+    m = OVERNIGHT.fullmatch(name)
+    if m:
+        return ("spy" if m.group(1) == "spy" else "russell"), None
     m = PULLBACKS.fullmatch(name)
     if m:
         return ("pullbacks_" + m.group(1).lower() if m.group(2) == "up" else "down"), None
     return None
+
+
+def column(heading, kinds, rows, downs, tz):
+    """One column: its reports by day, newest first."""
+    out, day = [f"<section><h2>{heading}</h2>"], None
+    for made, f, kind, prices in rows:
+        if kind not in kinds:
+            continue
+        when = dt.datetime.fromtimestamp(made, ZoneInfo(tz))
+        if when.date() != day:
+            out.append(("</ul>" if day else "") + f"<h3>{when:%a %d %b %Y}</h3><ul>")
+            day = when.date()
+        down = f.replace("_up.html", "_down.html")
+        note = f"prices of {prices:%a %d %b}" if prices else f'<a href="{html.escape(down)}">falling stocks</a>' if down in downs else ""
+        out.append(f'<li>{when:%H:%M} <a href="{html.escape(f)}">{kinds[kind]}</a>' + (f"<small>{note}</small>" if note else "") + "</li>")
+    out.append("</ul></section>" if day else "<p><small>No reports yet.</small></p></section>")
+    return "\n".join(out)
 
 
 def build(reports, site, days, tz="Asia/Hebron", now=None, max_mb=800):
@@ -62,16 +94,7 @@ def build(reports, site, days, tz="Asia/Hebron", now=None, max_mb=800):
         os.remove(os.path.join(site, rows.pop()[1]))
     downs = {r[1] for r in rows if r[2] == "down"}
     rows = [r for r in rows if r[2] != "down"]                                # listed next to their _up report
-    out, day = [], None
-    for made, f, kind, prices in rows:
-        when = dt.datetime.fromtimestamp(made, ZoneInfo(tz))
-        if when.date() != day:
-            out.append(("</ul>" if day else "") + f"<h2>{when:%A %d %B %Y}</h2><ul>")
-            day = when.date()
-        down = f.replace("_up.html", "_down.html")
-        note = f"prices of {prices:%a %d %b}" if prices else f'<a href="{html.escape(down)}">falling stocks</a>' if down in downs else ""
-        out.append(f'<li>{when:%H:%M} <a href="{html.escape(f)}">{TITLES[kind]}</a> <small>{note}</small></li>')
-    body = "\n".join(out) + "</ul>" if rows else "<p>No reports yet.</p>"
+    body = '<div class="cols">' + "\n".join(column(h, kinds, rows, downs, tz) for h, kinds in COLUMNS) + "</div>"
     head = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
     with open(os.path.join(site, "index.html"), "w", encoding="utf-8") as fh:
         fh.write(f"{head}<title>Stock reports</title><style>{CSS}</style><h1>Stock reports</h1>"

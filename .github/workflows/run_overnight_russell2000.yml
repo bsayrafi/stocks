@@ -1,5 +1,5 @@
 name: Run Overnight Russell 2000
-run-name: "Overnight Russell 2000 #${{ github.run_number }}: ${{ inputs.what }}"      # the title of each run in the list
+run-name: "Overnight Russell 2000 #${{ github.run_number }}: ${{ inputs.what }}${{ inputs.publish && ' + Pages' || '' }}"      # the title of each run in the list
 
 # Evening picks for the overnight Russell 2000 plan (run_overnight_russell2000.py).
 # Press Run at about 15:30-15:40 New York (22:30-22:40 Palestine): starting up takes a few minutes, and the
@@ -14,6 +14,10 @@ on:
         options:
           - picks
           - review
+      publish:
+        description: 'Also put the report on GitHub Pages (PUBLIC: anyone can see the picks and share counts)'
+        type: boolean
+        default: false
 
 # One run at a time, so two runs cannot overwrite each other's picks log
 concurrency:
@@ -161,3 +165,26 @@ jobs:
           path: ${{ steps.html.outputs.report }}
           archive: false
           retention-days: 1
+
+      # Step 7: Only with the "publish" box ticked: hand the reports to publish_page.yml (tar keeps the time they were made)
+      - name: Pack the reports for the page
+        if: inputs.publish
+        run: find reports -name '*.html' | tar -czf page_reports.tgz -T -      # no reports = an empty file, the page stays as it is
+
+      - name: Hand over the reports
+        if: inputs.publish
+        uses: actions/upload-artifact@v4
+        with:
+          name: page-reports
+          path: page_reports.tgz
+          overwrite: true
+          retention-days: 1
+
+  publish-page:
+    needs: run-overnight-r2000
+    if: inputs.publish
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/publish_page.yml
