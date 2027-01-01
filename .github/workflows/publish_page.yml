@@ -5,6 +5,11 @@ name: Publish Page
 # Needs, once: Settings -> Pages -> Source = "GitHub Actions". The page is PUBLIC.
 on:
   workflow_call:
+    inputs:
+      delete:
+        description: 'Names of reports to remove (delete_reports.yml); empty = add the reports of the calling run'
+        type: string
+        default: ''
 
 jobs:
   publish:
@@ -26,6 +31,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Get this run's reports
+        if: inputs.delete == ''
         uses: actions/download-artifact@v4
         with:
           name: page-reports
@@ -40,9 +46,15 @@ jobs:
             reports-page-
 
       - name: Build the page
+        env:
+          DELETE: ${{ inputs.delete }}
         run: |
-          tar -xzf page_reports.tgz
-          python3 tools/build_reports_page.py --days 7
+          if [ -n "$DELETE" ]; then
+            python3 tools/build_reports_page.py --days 7 --delete "$DELETE"
+          else
+            tar -xzf page_reports.tgz
+            python3 tools/build_reports_page.py --days 7
+          fi
 
       - name: Save page history
         uses: actions/cache/save@v4

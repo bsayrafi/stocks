@@ -9,6 +9,10 @@ russell.html and pullbacks_small / _med / _large.html always open the newest rep
 (GitHub allows 1 GB), the oldest reports go first.
 
   python tools/build_reports_page.py --reports reports --site site --days 7
+  python tools/build_reports_page.py --delete "big_jumps_20261230_0820.html overnight_spy_20261230_1535.html"
+
+Deleting: the page's "Select to delete" makes the list of names, and the workflow delete_reports.yml runs --delete with it. The page
+itself cannot delete anything: it is public, so the deleting is done on GitHub, where only the owner can start a workflow.
 """
 import argparse
 import datetime as dt
@@ -38,7 +42,31 @@ CSS = ("body{font:15px/1.5 system-ui,sans-serif;max-width:80rem;margin:1.5rem au
        "@media(max-width:34rem){.cols{grid-template-columns:minmax(0,1fr)}}"
        "section{background:#171a21;border:1px solid #262c39;border-radius:10px;padding:.8rem 1rem 1rem}"
        "h2{font-size:1.1rem;margin:0 0 .2rem}h3{font-size:.85rem;color:#9aa4b2;font-weight:600;margin:.9rem 0 .2rem;"
-       "border-bottom:1px solid #2a2f3a}ul{list-style:none;margin:0;padding:0}li{margin:.35rem 0}")
+       "border-bottom:1px solid #2a2f3a}input[type=checkbox]{display:none;margin:0 .4rem 0 0;vertical-align:-1px}"
+       ".pick input[type=checkbox]{display:inline-block}#del{display:none}.pick #del{display:inline-block}"
+       "button{font:inherit;font-size:.85rem;color:#e6e6e6;background:#262c39;border:1px solid #3a4560;border-radius:6px;"
+       "padding:.25rem .7rem;cursor:pointer;margin-right:.4rem}button:disabled{opacity:.45;cursor:default}#del:enabled{background:#7a2620;border-color:#e74c3c}"
+       "#how{background:#171a21;border:1px solid #e74c3c;border-radius:10px;padding:.7rem 1rem;margin-top:.8rem}#how ol{margin:.3rem 0;padding-left:1.3rem}"
+       "textarea{width:100%;box-sizing:border-box;background:#0f1115;color:#9aa4b2;border:1px solid #262c39;border-radius:6px;font:12px ui-monospace,monospace}"
+       "ul{list-style:none;margin:0;padding:0}li{margin:.35rem 0}")
+
+
+# "Select to delete": tick reports (or a whole day), copy their names, open the workflow on GitHub
+SCRIPT = """<script>(function(){
+var b=document.body,q=function(s){return document.querySelector(s)},all=function(s){return [].slice.call(document.querySelectorAll(s))};
+function names(){return all('li input:checked').map(function(i){return i.value})}
+function show(){var n=names();q('#del').disabled=!n.length;q('#del').textContent='Delete selected ('+n.length+')';q('#how').hidden=true;
+all('h3 input').forEach(function(d){var k=[].slice.call(d.closest('h3').nextElementSibling.querySelectorAll('input'));
+var c=k.filter(function(i){return i.checked}).length;d.checked=c===k.length;d.indeterminate=c>0&&c<k.length})}
+q('#sel').onclick=function(){var on=b.classList.toggle('pick');this.textContent=on?'Cancel':'Select to delete';
+if(!on)all('input[type=checkbox]').forEach(function(i){i.checked=false});show()};
+document.addEventListener('change',function(e){var h=e.target.closest('h3');
+if(h)[].slice.call(h.nextElementSibling.querySelectorAll('input')).forEach(function(i){i.checked=e.target.checked});show()});
+q('#del').onclick=function(){var t=names().join(' '),x=q('#names');x.value=t;q('#how').hidden=false;
+var ok=function(m){q('#copied').textContent=m};
+if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){ok('The names are copied.')},function(){x.select();ok('Copy the names below.')});
+else{x.select();ok('Copy the names below.')}};
+})();</script>"""
 
 
 def kind_of(name):
@@ -63,14 +91,26 @@ def column(heading, kinds, rows, tz):
             continue
         when = dt.datetime.fromtimestamp(made, ZoneInfo(tz))
         if when.date() != day:
-            out.append(("</ul>" if day else "") + f"<h3>{when:%a %d %b %Y}</h3><ul>")
+            out.append(("</ul>" if day else "") + f'<h3><label><input type="checkbox" aria-label="whole day">{when:%a %d %b %Y}</label></h3><ul>')
             day = when.date()
-        out.append(f'<li>{when:%H:%M} <a href="{html.escape(f)}">{kinds[kind]}</a></li>')
+        out.append(f'<li><input type="checkbox" value="{html.escape(f)}" aria-label="select">{when:%H:%M} <a href="{html.escape(f)}">{kinds[kind]}</a></li>')
     out.append("</ul></section>" if day else "<p><small>No reports yet.</small></p></section>")
     return "\n".join(out)
 
 
-def build(reports, site, days, tz="Asia/Hebron", now=None, max_mb=800):
+def delete(site, names):
+    """Remove the named reports from the site folder. Only report names are accepted, so nothing else can be removed."""
+    for f in dict.fromkeys(names):
+        if not kind_of(f):
+            print(f"  not a report name, ignored: {f}")
+        elif os.path.exists(os.path.join(site, f)):
+            os.remove(os.path.join(site, f))
+            print(f"  deleted: {f}")
+        else:
+            print(f"  already gone: {f}")
+
+
+def build(reports, site, days, tz="Asia/Hebron", now=None, max_mb=800, repo="bsayrafi/stocks"):
     now = now or time.time()
     os.makedirs(site, exist_ok=True)
     for f in os.listdir(reports) if os.path.isdir(reports) else []:
@@ -94,7 +134,12 @@ def build(reports, site, days, tz="Asia/Hebron", now=None, max_mb=800):
     head = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
     with open(os.path.join(site, "index.html"), "w", encoding="utf-8") as fh:
         fh.write(f"{head}<title>Stock reports</title><style>{CSS}</style><h1>Stock reports</h1>"
-                 f"<p><small>The last {days} days, newest first. Times are Palestine time.</small></p>\n{body}</html>")
+                 f"<p><small>The last {days} days, newest first. Times are Palestine time.</small></p>"
+                 '<button id="sel" type="button">Select to delete</button><button id="del" type="button" disabled>Delete selected (0)</button>'
+                 '<div id="how" hidden><b id="copied"></b><ol>'
+                 f'<li>Open <a href="https://github.com/{repo}/actions/workflows/delete_reports.yml" target="_blank" rel="noopener">Delete Reports on GitHub</a></li>'
+                 "<li>Click <b>Run workflow</b>, paste the names, click the green <b>Run workflow</b></li></ol>"
+                 f'<textarea id="names" rows="2" readonly></textarea></div>\n{body}{SCRIPT}</html>')
     for kind in TITLES:
         newest = next((f for _, f, k in rows if k == kind), None)
         if newest:
@@ -109,5 +154,11 @@ if __name__ == "__main__":
     ap.add_argument("--site", default="site")
     ap.add_argument("--days", type=int, default=7)
     ap.add_argument("--max-mb", type=int, default=800)
+    ap.add_argument("--delete", default="", help="names of reports to remove from the site, separated by spaces or commas")
     a = ap.parse_args()
-    print("\n".join(f"  {f}" for _, f, _ in build(a.reports, a.site, a.days, max_mb=a.max_mb)) or "no reports")
+    if a.delete.strip():
+        if not os.path.exists(os.path.join(a.site, "index.html")):       # the saved history is gone: do not publish an empty page
+            raise SystemExit("The saved page was not found, so nothing was deleted. Publish a report first, then try again.")
+        delete(a.site, re.split(r"[\s,]+", a.delete.strip()))
+    print("\n".join(f"  {f}" for _, f, _ in build(a.reports, a.site, a.days, max_mb=a.max_mb,
+                                                       repo=os.environ.get("GITHUB_REPOSITORY", "bsayrafi/stocks"))) or "no reports")
