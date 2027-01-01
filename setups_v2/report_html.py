@@ -8,6 +8,7 @@ import numpy as np
 import html
 import json
 import re
+from datetime import date as _date
 from setups_v2.config import _profiled
 from setups_v2.data import _SESSION_NAMES
 from setups_v2.engine import SETUP_EVIDENCE
@@ -1153,6 +1154,10 @@ def build_html_report(title: str, ticker_sections_html: str) -> str:
   #tk-tip .neg {{ color: var(--fail); font-weight: 700; }}
   #tk-tip .badge {{ margin-left: 4px; }}
   #tk-tip .sep {{ border-top: 1px solid #2c3550; margin: 6px 0; }}
+  #tk-tip .days {{ border-collapse: collapse; white-space: nowrap; margin-top: 4px; width: auto; }}
+  #tk-tip .days th, #tk-tip .days td {{ padding: 2px 0 2px 14px; text-align: right; border: 0; background: none; font-size: 12px; }}
+  #tk-tip .days th {{ color: #8b97ab; font-weight: 400; }}
+  #tk-tip .days th:first-child, #tk-tip .days td:first-child {{ padding-left: 0; text-align: left; }}
   .summary-table th[data-tip] {{ cursor: help; text-decoration: underline dotted rgba(156,220,254,0.45); text-underline-offset: 3px; }}
   .table-wrap {{ overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }}
   .summary-table {{ border-collapse: collapse; width: 100%; font-size: 13px; }}
@@ -1457,7 +1462,19 @@ def _ticker_tip(r: dict) -> str:
         out.append(f'<div><span class="k">{label}:</span> {float(g("current_ext_price")):,.2f}{badge}</div>')
     elif price is not None:
         out.append(line("Price now (market is open):" if g("market_open") else "Last price:", f"{float(price):,.2f}"))
-    if g("prev_day_open") is not None:
+    if g("day_open") is not None:                 # today (or the last trading day), and the day before it
+        def bar(label, k):
+            c, prior = g(f"{k}_close"), g(f"{k}_prior_close")
+            cls = "" if prior is None or c == prior else ("pos" if c > prior else "neg")
+            pct = f' <span class="{cls}">({(c / prior - 1) * 100:+.2f}%)</span>' if prior else ""
+            return (f'<tr><td><b>{label}</b> <span class="k">{_date.fromisoformat(str(g(f"{k}_date"))):%a %d %b}</span></td>'
+                    + "".join(f'<td class="num">{g(f"{k}_{x}"):,.2f}</td>' for x in ("open", "high", "low"))
+                    + f'<td class="num"><span class="{cls}">{c:,.2f}</span>{pct}</td></tr>')
+        out.append('<table class="days"><tr><th></th><th>Open</th><th>High</th><th>Low</th><th>'
+                   + ("Now / close" if g("day_in_progress") else "Close") + "</th></tr>"
+                   + bar("Today" if g("day_is_today") else "Last day", "day")
+                   + (bar("Prev day", "day_before") if g("day_before_open") is not None else "") + "</table>")
+    elif g("prev_day_open") is not None:          # a card saved before 1 Jan 2027
         c, prior = g("prev_day_close"), g("prev_day_prior_close")
         cls = "" if prior is None or c == prior else ("pos" if c > prior else "neg")   # closed higher / lower than the day before
         out.append(f'<div style="white-space:nowrap"><span class="k">Prev day ({html.escape(str(g("prev_day_date")))}):</span> '

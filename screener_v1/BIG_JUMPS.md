@@ -90,7 +90,7 @@ Top to bottom: note, sector / industry buttons, industries with 3+ stocks, table
 - **Filter boxes:** `>5`, `<-2`, `>1 <5` (between), `3` = 3 or more. Text under Stock searches ticker, name and industry. All boxes must match. Blank cells
   never match. A red box was not understood and is ignored.
 - **Sector / industry buttons:** the v2 bar. They hide table rows AND cards. The choice survives a page refresh in the same tab; the boxes do not.
-- **Hover on a ticker:** company, sector, industry, today's open, price now, previous day, v2 signal and reason. Hover on "vs open": the two prices behind it.
+- **Hover on a ticker:** company, sector, industry, price now, open / high / low / close (or now) of today and of the day before, v2 signal and reason. Hover on "vs open": the two prices behind it.
 - **Cards:** the same as in the v2 report. Click a ticker to jump to its card. Their BUY / WATCH / WAIT is the v2 pullback signal, so big jumpers are
   usually WAIT (too far above their average).
 - **Phone version:** a list instead of tables; no sorting, filters, buttons or hover.

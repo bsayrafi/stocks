@@ -593,6 +593,23 @@ def session_vwap(df: pd.DataFrame, tz: str, open_hhmm: str, close_hhmm: str) -> 
     return vwap
 
 
+def last_sessions(daily: pd.DataFrame, in_progress: bool, tz: str = "America/New_York"):
+    """The two newest daily bars for the hover box: {"day": newest (today, or the last trading day), "before": the one
+    before it}, each with date / open / high / low / close; day also has in_progress and is_today. None = no data."""
+    d = daily.dropna(subset=["Close"])
+
+    def bar(pos):
+        r = d.iloc[pos]
+        out = {k.lower(): round(float(r[k]), 2) for k in ("Open", "High", "Low", "Close")}
+        prior = d.iloc[pos - 1]["Close"] if len(d) > abs(pos) else None
+        return {"date": d.index[pos].date().isoformat(), **out, "prior_close": None if prior is None else round(float(prior), 2)}
+    if d.empty:
+        return None
+    day = bar(-1)
+    day.update(in_progress=bool(in_progress), is_today=day["date"] == pd.Timestamp.now(tz=tz).date().isoformat())
+    return {"day": day, "before": bar(-2) if len(d) > 1 else None}
+
+
 def prev_session(daily: pd.DataFrame, in_progress: bool):
     """O/H/L/C of the last COMPLETED regular session: yesterday while today's bar is still forming
     (market open), otherwise the latest daily bar (pre-market / after-hours / overnight)."""

@@ -20,12 +20,12 @@ import time
 from zoneinfo import ZoneInfo
 
 # desktop reports only: not the _lite ones, and not the pullbacks _down ones
-JUMPS = re.compile(r"big_jumps_(\d{8})_\d{4}(?:_(hhhl|hhskip))?\.html")
+JUMPS = re.compile(r"big_jumps_\d{8}_\d{4}(?:_(hhhl|hhskip))?\.html")
 OVERNIGHT = re.compile(r"overnight_(spy|r2000_picks)_\d{8}_\d{4}\.html")
 PULLBACKS = re.compile(r"pullbacks_(Small|Med|Large)_\w+_\d\d_up\.html")
 # the page's columns: (heading, {kind: link text}); <kind>.html always opens the newest report of that kind
 COLUMNS = [
-    ("Jumps and higher highs", {"jumps": "Big jumps", "hhhl": "HH + HL", "hhskip": "HH + HL + skip"}),
+    ("Jumps and HH + HL", {"jumps": "Big jumps", "hhhl": "HH + HL", "hhskip": "HH + HL + skip"}),
     ("SPY plan", {"spy": "SPY picks"}),
     ("Russell plan", {"russell": "Russell picks"}),
     ("Setups", {"pullbacks_small": "Pullbacks Small", "pullbacks_med": "Pullbacks Med", "pullbacks_large": "Pullbacks Large"}),
@@ -38,35 +38,34 @@ CSS = ("body{font:15px/1.5 system-ui,sans-serif;max-width:80rem;margin:1.5rem au
        "@media(max-width:34rem){.cols{grid-template-columns:minmax(0,1fr)}}"
        "section{background:#171a21;border:1px solid #262c39;border-radius:10px;padding:.8rem 1rem 1rem}"
        "h2{font-size:1.1rem;margin:0 0 .2rem}h3{font-size:.85rem;color:#9aa4b2;font-weight:600;margin:.9rem 0 .2rem;"
-       "border-bottom:1px solid #2a2f3a}ul{list-style:none;margin:0;padding:0}li{margin:.35rem 0}li small{display:block}")
+       "border-bottom:1px solid #2a2f3a}ul{list-style:none;margin:0;padding:0}li{margin:.35rem 0}")
 
 
 def kind_of(name):
-    """(kind, day of the prices or None) of a report; None = not shown on the page."""
+    """Kind of a report; None = not shown on the page."""
     m = JUMPS.fullmatch(name)
     if m:
-        return m.group(2) or "jumps", dt.datetime.strptime(m.group(1), "%Y%m%d")
+        return m.group(1) or "jumps"
     m = OVERNIGHT.fullmatch(name)
     if m:
-        return ("spy" if m.group(1) == "spy" else "russell"), None
+        return "spy" if m.group(1) == "spy" else "russell"
     m = PULLBACKS.fullmatch(name)
     if m:
-        return "pullbacks_" + m.group(1).lower(), None
+        return "pullbacks_" + m.group(1).lower()
     return None
 
 
 def column(heading, kinds, rows, tz):
     """One column: its reports by day, newest first."""
     out, day = [f"<section><h2>{heading}</h2>"], None
-    for made, f, kind, prices in rows:
+    for made, f, kind in rows:
         if kind not in kinds:
             continue
         when = dt.datetime.fromtimestamp(made, ZoneInfo(tz))
         if when.date() != day:
             out.append(("</ul>" if day else "") + f"<h3>{when:%a %d %b %Y}</h3><ul>")
             day = when.date()
-        note = f"prices of {prices:%a %d %b}" if prices else ""
-        out.append(f'<li>{when:%H:%M} <a href="{html.escape(f)}">{kinds[kind]}</a>' + (f"<small>{note}</small>" if note else "") + "</li>")
+        out.append(f'<li>{when:%H:%M} <a href="{html.escape(f)}">{kinds[kind]}</a></li>')
     out.append("</ul></section>" if day else "<p><small>No reports yet.</small></p></section>")
     return "\n".join(out)
 
@@ -85,7 +84,7 @@ def build(reports, site, days, tz="Asia/Hebron", now=None, max_mb=800):
         elif now - os.path.getmtime(path) > days * 86400:
             os.remove(path)
         else:
-            rows.append((os.path.getmtime(path), f, *got))
+            rows.append((os.path.getmtime(path), f, got))
     rows.sort(key=lambda r: r[:2], reverse=True)
     size = {r[1]: os.path.getsize(os.path.join(site, r[1])) for r in rows}
     while rows and sum(size[r[1]] for r in rows) > max_mb * 1e6:
@@ -97,7 +96,7 @@ def build(reports, site, days, tz="Asia/Hebron", now=None, max_mb=800):
         fh.write(f"{head}<title>Stock reports</title><style>{CSS}</style><h1>Stock reports</h1>"
                  f"<p><small>The last {days} days, newest first. Times are Palestine time.</small></p>\n{body}</html>")
     for kind in TITLES:
-        newest = next((f for _, f, k, _ in rows if k == kind), None)
+        newest = next((f for _, f, k in rows if k == kind), None)
         if newest:
             with open(os.path.join(site, f"{kind}.html"), "w", encoding="utf-8") as fh:
                 fh.write(f'{head}<meta http-equiv="refresh" content="0;url={newest}"><a href="{newest}">{TITLES[kind]}</a></html>')
@@ -111,4 +110,4 @@ if __name__ == "__main__":
     ap.add_argument("--days", type=int, default=7)
     ap.add_argument("--max-mb", type=int, default=800)
     a = ap.parse_args()
-    print("\n".join(f"  {f}" for _, f, _, _ in build(a.reports, a.site, a.days, max_mb=a.max_mb)) or "no reports")
+    print("\n".join(f"  {f}" for _, f, _ in build(a.reports, a.site, a.days, max_mb=a.max_mb)) or "no reports")

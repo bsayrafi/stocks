@@ -561,9 +561,11 @@ def _market_html(tbl):
 
 
 def _summary_card_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots, card_id,
-                       label="Overnight picks", rules_html=None):
+                       label="Overnight picks", rules_html=None, tips=None, tip_script=""):
+    """tips: {ticker: hover box (html)} for the ticker column; tip_script shows them."""
     import html as _h
     rows = ""
+    tips = tips or {}
     has_atr = "atr_pct" in tbl.columns
     for t, r in tbl.iterrows():
         buy = r["decision"] == "BUY"
@@ -571,7 +573,8 @@ def _summary_card_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, s
         col = "#2ecc71" if buy else "#9aa4b2"
         rows += (f'<tr class="{"buy-row" if buy else "wait-row"}">'
                  f'<td class="num">{int(r["rank"])}</td>'
-                 f'<td><a class="tk" href="#{card_id(t)}">{_h.escape(t)}</a></td>'
+                 f'<td><a class="tk" href="#{card_id(t)}"'
+                 + (f' data-tip="{_h.escape(tips[t], quote=True)}"' if tips.get(t) else "") + f'>{_h.escape(t)}</a></td>'
                  f'<td class="num">{r["last"]:.2f}</td><td class="num">{r["open"]:.2f}</td>'
                  f'<td class="num">{r["day_pct"]:+.2f}%</td><td class="num">{r["dollar_vol"] / 1e9:.1f}B</td>'
                  f'<td class="num">{r["sma200"]:.2f}</td><td class="num">{r["beta"]:.2f}{_est(r)}</td>'
@@ -614,7 +617,7 @@ def _summary_card_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, s
                f'<p class="note">Rules: leave out stocks with beta &gt; 3, then take the top {tbl.attrs.get("top", 3)} S&amp;P 500 stocks by dollar volume; '
                "buy only if SPY &gt; SMA200, stock &gt; SMA200, no earnings today or next trading day, "
                "green candle (price above today's open); no replacement for dropped stocks. The BUY / WATCH / WAIT badges on the cards below are the v2 swing-setup signals, "
-               "not the overnight decision.</p></section>"))
+               "not the overnight decision.</p></section>") + (tip_script if tips else ""))
 
 
 def _summary_lite_html(tbl, market_ok, spy, now_ny, capital, card_id, label="Overnight picks"):
@@ -668,6 +671,7 @@ def build_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots, no
         sys.path.insert(0, ROOT)
     try:
         from setups_v2 import enrich_html_v2 as v2
+        from setups_v2.report_html import _TIP_SCRIPT
         cfg = v2.CONFIGH
         cfg["_refresh_mode"] = False
         cfg["_filter_active"] = False
@@ -692,11 +696,17 @@ def build_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots, no
         except Exception:
             ext = {}
 
+        tips = {}
+
         def one(t):
             try:
                 rep = v2.run_screen(t, cfg, sp500_members=sp500_members, hourly=hourly.get(t),
                                     social_table=social, ext_batch=ext)
                 desk = v2.render_ticker_html(rep)
+                try:
+                    tips[t] = v2._ticker_tip(v2.report_to_row(rep, "up"))      # the pullbacks report's hover box
+                except Exception as e:
+                    print(f"  {t}: no hover box ({type(e).__name__}: {e})")
                 try:
                     mob = v2.render_mobile_card(rep, v2.report_to_row(rep, "up"))
                 except Exception:
@@ -710,7 +720,7 @@ def build_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots, no
             cards = list(ex.map(one, tickers))
 
         summary = _summary_card_html(tbl, market_ok, spy, now_ny, source, earn_src, capital, slots, v2._card_id,
-                                     label=label, rules_html=rules_html)
+                                     label=label, rules_html=rules_html, tips=tips, tip_script=_TIP_SCRIPT)
         stamp = now_ny.strftime("%Y%m%d_%H%M")
         os.makedirs("reports", exist_ok=True)
         path = os.path.join(ROOT, "reports", f"{file_prefix}_{stamp}.html")

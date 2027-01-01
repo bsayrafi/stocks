@@ -202,8 +202,7 @@ def _table(df, c, link, tip=lambda t: "", first=""):
     key = lambda v: "" if v is None or (isinstance(v, float) and not np.isfinite(v)) else v
     for r in df.head(int(c["MAX_ROWS"])).to_dict("records"):
         name = f"<b>{e(r['Ticker'])}</b>"
-        sep = '<div class="sep"></div>'                                      # the line above the price in the v2 hover box
-        box = tip(r["Ticker"]).replace(sep, f'{sep}<div><span class="k">{c.get("_open_label", "Open")}:</span> {r["Open"]:,.2f}</div>', 1)
+        box = tip(r["Ticker"])
         if link(r["Ticker"]):
             name = f'<a class="tk" href="#{e(link(r["Ticker"]), quote=True)}" data-tip="{e(box, quote=True)}">{name}</a>'
         tag = " <span class='h'>1-year high</span>" if r["NewHigh"] else ""
@@ -315,7 +314,6 @@ def _tables(jumps, runs, c):
 
 def _body(jumps, runs, last, scanned, c, now_ny, link, phone=False, note="", tip=lambda t: "", bar=""):
     live = last.date() == now_ny.date() and (9, 30) <= (now_ny.hour, now_ny.minute) < (16, 0)
-    c = {**c, "_open_label": "Today's open" if last.date() == now_ny.date() else f"Open ({last:%d %b})"}
     show = lambda d, first: _list(d, c, link) if phone else _table(d, c, link, tip, first)
     hh = c.get("_hhhl")
     g = groups(jumps, c["GROUP_MIN"])[:8 if hh else None]

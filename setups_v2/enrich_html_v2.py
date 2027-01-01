@@ -81,6 +81,7 @@ from setups_v2.indicators import (  # noqa: F401
     hhhl_stats,
     linear_regression_channel,
     session_vwap,
+    last_sessions,
     prev_session,
     velocity_acceleration,
     velacc_reading,
@@ -451,6 +452,7 @@ def run_screen(ticker: str, cfg: dict, sp500_members: dict | None = None,
         "fund_raw": ({key: (dividend_yield_fraction(info) if key == "dividendYield" else info.get(key))
                       for _, key, _ in FUNDAMENTAL_FIELDS} if info else {}),
         "prev_day": prev_session(tf_data["1D"], hhhl["today_in_progress"]),
+        "last_days": last_sessions(tf_data["1D"], hhhl["today_in_progress"], cfg.get("MARKET_TZ", "America/New_York")),
     }
 
 
@@ -763,6 +765,10 @@ def report_to_row(report: dict, report_group: str) -> dict:
     row.update({"prev_day_date": pdy.get("date"), "prev_day_open": pdy.get("open"), "prev_day_high": pdy.get("high"),
                 "prev_day_low": pdy.get("low"), "prev_day_close": pdy.get("close"),
                 "prev_day_prior_close": pdy.get("prior_close")})
+    two = report.get("last_days") or {}                       # the two lines of the hover box: today (or the last day) and the day before
+    for name, d in (("day", two.get("day")), ("day_before", two.get("before"))):
+        row.update({f"{name}_{k}": (d or {}).get(k) for k in ("date", "open", "high", "low", "close", "prior_close")})
+    row["day_in_progress"], row["day_is_today"] = (two.get("day") or {}).get("in_progress"), (two.get("day") or {}).get("is_today")
 
     # --- setup signal breakdown
     ctx = sig["context"]
