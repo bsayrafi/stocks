@@ -8,6 +8,9 @@ made more than --days days ago and writes index.html, newest first. jumps.html, 
 russell.html and pullbacks_small / _med / _large.html always open the newest report of that kind. If the site gets bigger than --max-mb
 (GitHub allows 1 GB), the oldest reports go first.
 
+An HH + HL + skip report can have a second page with only its daily charts (<report>_charts.html). It gets its own link below the
+report's, and is copied and deleted together with the report.
+
   python tools/build_reports_page.py --reports reports --site site --days 7
   python tools/build_reports_page.py --delete "big_jumps_20261230_0820.html overnight_spy_20261230_1535.html"
 
@@ -28,6 +31,7 @@ NY = ZoneInfo("America/New_York")
 JUMPS = re.compile(r"big_jumps_\d{8}_\d{4}(?:_(hhhl|hhskip))?\.html")
 OVERNIGHT = re.compile(r"overnight_(spy|r2000_picks)_\d{8}_\d{4}\.html")
 PULLBACKS = re.compile(r"pullbacks_(Small|Med|Large)_\w+_\d\d_up\.html")
+CHARTS = re.compile(r"(big_jumps_\d{8}_\d{4}_hhskip)_charts\.html")      # the charts page of a report: not a report itself
 # the page's columns: (heading, {kind: link text}); <kind>.html always opens the newest report of that kind
 COLUMNS = [
     ("Jumps and HH + HL", {"jumps": "Big jumps", "hhhl": "HH + HL", "hhskip": "HH + HL + skip"}),
@@ -49,7 +53,8 @@ CSS = ("body{font:15px/1.5 system-ui,sans-serif;max-width:92rem;margin:1.5rem au
        "padding:.25rem .7rem;cursor:pointer;margin-right:.4rem}button:disabled{opacity:.45;cursor:default}#del:enabled{background:#7a2620;border-color:#e74c3c}"
        "#how{background:#171a21;border:1px solid #e74c3c;border-radius:10px;padding:.7rem 1rem;margin-top:.8rem}#how ol{margin:.3rem 0;padding-left:1.3rem}"
        "textarea{width:100%;box-sizing:border-box;background:#0f1115;color:#9aa4b2;border:1px solid #262c39;border-radius:6px;font:12px ui-monospace,monospace}"
-       "ul{list-style:none;margin:0;padding:0}li{margin:.35rem 0}li small{white-space:nowrap;font-size:.75rem}")
+       "ul{list-style:none;margin:0;padding:0}li{margin:.35rem 0}li small{white-space:nowrap;font-size:.75rem}"
+       ".sub{padding-left:2.7rem;font-size:.9rem}")
 
 
 # "Select to delete": tick reports (or a whole day), copy their names, open the workflow on GitHub
@@ -84,8 +89,13 @@ def kind_of(name):
     return None
 
 
-def column(heading, kinds, rows, tz):
-    """One column: its reports by day, newest first."""
+def charts_of(name):
+    """File name of a report's charts page (it may not exist)."""
+    return name[:-len(".html")] + "_charts.html"
+
+
+def column(heading, kinds, rows, tz, charts=()):
+    """One column: its reports by day, newest first. charts = the charts pages that exist."""
     out, day = [f"<section><h2>{heading}</h2>"], None
     for made, f, kind in rows:
         if kind not in kinds:
@@ -94,7 +104,8 @@ def column(heading, kinds, rows, tz):
         if when.date() != day:
             out.append(("</ul>" if day else "") + f'<h3><label><input type="checkbox" aria-label="whole day">{when:%a %d %b %Y}</label></h3><ul>')
             day = when.date()
-        out.append(f'<li><input type="checkbox" value="{html.escape(f)}" aria-label="select">{when:%H:%M} <a href="{html.escape(f)}">{kinds[kind]}</a> <small>[{dt.datetime.fromtimestamp(made, NY):%H:%M} NY]</small></li>')
+        sub = f'<div class="sub"><a href="{html.escape(charts_of(f))}">Daily charts</a></div>' if charts_of(f) in charts else ""
+        out.append(f'<li><input type="checkbox" value="{html.escape(f)}" aria-label="select">{when:%H:%M} <a href="{html.escape(f)}">{kinds[kind]}</a> <small>[{dt.datetime.fromtimestamp(made, NY):%H:%M} NY]</small>{sub}</li>')
     out.append("</ul></section>" if day else "<p><small>No reports yet.</small></p></section>")
     return "\n".join(out)
 
@@ -133,11 +144,13 @@ def build(reports, site, days, tz="Asia/Hebron", now=None, max_mb=800, repo="bsa
     now = now or time.time()
     os.makedirs(site, exist_ok=True)
     for f in os.listdir(reports) if os.path.isdir(reports) else []:
-        if kind_of(f):
+        if kind_of(f) or CHARTS.fullmatch(f):
             shutil.copy2(os.path.join(reports, f), os.path.join(site, f))     # copy2 keeps the time the report was made
     rows = []
     for f in os.listdir(site):
         got, path = kind_of(f), os.path.join(site, f)
+        if CHARTS.fullmatch(f):
+            continue                                                          # stays or goes with its report, see below
         if not got:
             os.remove(path)                                                   # index and "newest" pages are rebuilt below
         elif now - os.path.getmtime(path) > days * 86400:
@@ -145,14 +158,22 @@ def build(reports, site, days, tz="Asia/Hebron", now=None, max_mb=800, repo="bsa
         else:
             rows.append((os.path.getmtime(path), f, got))
     rows.sort(key=lambda r: r[:2], reverse=True)
-    size = {r[1]: os.path.getsize(os.path.join(site, r[1])) for r in rows}
+    charts = {f for f in os.listdir(site) if CHARTS.fullmatch(f)}
+    for f in charts - {charts_of(r[1]) for r in rows}:                        # its report was deleted or is too old
+        os.remove(os.path.join(site, f))
+    charts &= {charts_of(r[1]) for r in rows}
+    size = {r[1]: sum(os.path.getsize(os.path.join(site, f)) for f in (r[1], charts_of(r[1])) if f == r[1] or f in charts) for r in rows}
     while rows and sum(size[r[1]] for r in rows) > max_mb * 1e6:
         print(f"  over {max_mb} MB: removed {rows[-1][1]}")
-        os.remove(os.path.join(site, rows.pop()[1]))
+        gone = rows.pop()[1]
+        os.remove(os.path.join(site, gone))
+        if charts_of(gone) in charts:
+            os.remove(os.path.join(site, charts_of(gone)))
+            charts.remove(charts_of(gone))
     added = sum(add_index_link(os.path.join(site, r[1]), repo) for r in rows)
     if added:
         print(f"  Index Page link added to {added} older report(s)")
-    body = '<div class="cols">' + "\n".join(column(h, kinds, rows, tz) for h, kinds in COLUMNS) + "</div>"
+    body = '<div class="cols">' + "\n".join(column(h, kinds, rows, tz, charts) for h, kinds in COLUMNS) + "</div>"
     head = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
     with open(os.path.join(site, "index.html"), "w", encoding="utf-8") as fh:
         fh.write(f"{head}<title>Stock reports</title><style>{CSS}</style><h1>Stock reports</h1>"

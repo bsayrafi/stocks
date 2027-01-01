@@ -37,6 +37,8 @@ Takes about 3-5 minutes: a price download of 1-2 minutes, then the cards. News f
 | `data/big_jumps_<date>.xlsx` | all rows: sheets `Jumped` and `Running` |
 
 - HHHL files end in `_hhhl` (`..._hhhl.html`, `..._hhhl_lite.html`, `..._hhhl.xlsx`, sheet `HHHL`); `--hhskip` files end in `_hhskip` (sheet `HHSKIP`).
+- `--hhskip` also writes `..._hhskip_charts.html`: only the daily charts of the stocks with a card, all open, in the order of the table (added 1 Jan 2027).
+  On the reports index page it is the "Daily charts" link under its report; it is deleted together with the report.
 - `<date>` is the day of the latest price bar. `<time>` is New York time when the report was made, so after midnight in New York a report still carries
   the previous trading day's date.
 - `reports/` and `data/` are not in Git.
@@ -109,7 +111,8 @@ Top to bottom: note, sector / industry buttons, industries with 3+ stocks, table
 | `MIN_PRICE`, `MIN_DOLLAR_VOL` | 5, 20e6 | they apply to all three reports |
 | `CARDS`, `MAX_CARDS` | 1, 80 | 0 = tables only, faster; jumpers get cards first |
 | `HHHL_MIN`, `HHSKIP_MIN` | 2, 3 | days needed for `--hhhl` and `--hhskip` |
-| `HHHL_MAX_CARDS` | 100 | for both; their tables always list all; stocks without a card have no link or hover |
+| `HHHL_MAX_CARDS` | 150 | for both; their tables always list all; stocks without a card have no link or hover |
+| `CHARTS_PAGE` | 1 | the daily charts page of `--hhskip`; 0 = off |
 | `GROUP_MIN`, `MAX_ROWS`, `NEWS_ROWS` | 3, 60, 25 | only in `DEFAULTS`; `MAX_ROWS` does not apply to HHHL and HHSKIP |
 
 ## Data sources and keys
@@ -138,6 +141,7 @@ Keys come from `.env`. A missing key only leaves its part blank.
 | - `_TABLE_SCRIPT`, `_CSS` | sorting and filters (JavaScript inside a Python string: `\\` = one backslash) |
 | - `_tables()`, `_body()` | which tables a report has; the page above the cards |
 | - `v2_cards()`, `_hover()`, `_phone_wait_card()` | cards, hover box, phone card for WAIT stocks (the v2 phone card needs a stop, so it only works for BUY / WATCH) |
+| - `_chart_section()`, `write_charts_html()` | the daily charts page (`--hhskip` only), with the card's own chart from `render_daily_chart_svg` |
 | - `write_html()`, `run()` | the files; the whole run, `mode="jumps"`, `"hhhl"` or `"hhskip"`. HHSKIP shares the HHHL page: `c["_hhhl"]` is on for both, `c["_skip"]` only for HHSKIP |
 | `setups_v2/` | shared with the v2 and overnight reports: `run_screen`, `render_ticker_html`, `_ticker_tip`, `_sector_filter_bar`, `fetch_company_news`. Changes there affect those reports too |
 
@@ -153,7 +157,8 @@ Keys come from `.env`. A missing key only leaves its part blank.
   sorting, filters, buttons, links and hover tested in a browser.
 - Checked (31 Dec 2026, saved prices of 23 Dec): the HHSKIP count equals a separate calculation on all 970 stocks; HHHL is unchanged by the new code;
   "Missed day" sorts and filters in a browser. That day, after a strong week, HHSKIP listed 407 stocks and HHHL 239, so raise `HHSKIP_MIN` if it is too long.
-- Not checked: a live `--hhskip` run with cards.
+- Checked (1 Jan 2027): a live `--hhskip` run (without Alpaca and Finnhub keys): 49 stocks, 49 cards, and the 49 charts on the charts page are
+  identical to those in the report.
 - Not checked: `--notify` for these reports, and the three reports at the end of a live full run.
 - Known and open: the overnight picker's phone report probably shows an unreadable desktop card for WAIT stocks. `_phone_wait_card()` would fix it.
 

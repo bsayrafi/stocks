@@ -138,7 +138,7 @@ FILTER_RULES = [
 #   python run_screener.py --hhhl             instead: stocks with HHHL_MIN+ days in a row of higher highs AND higher
 #                                                     lows up to the last close (reports/big_jumps_*_hhhl.html); --jumps --hhhl = both
 #   python run_screener.py --hhskip           like --hhhl, but one missed day is allowed: HHSKIP_MIN+ such days with at most
-#                                                     one other day among them (reports/big_jumps_*_hhskip.html)
+#                                                     one other day among them (reports/big_jumps_*_hhskip.html, and _hhskip_charts.html = its daily charts only)
 #   The full run writes the reports in FULL_RUN too, for its own (narrower) ticker list. ENABLED 0 = none of them in the full run.
 JUMPS = {
     "ENABLED": 1,
@@ -154,7 +154,8 @@ JUMPS = {
     "MAX_CARDS": 80,
     "HHHL_MIN": 2,           # --hhhl: at least this many days in a row, from the last close going back
     "HHSKIP_MIN": 3,         # --hhskip: at least this many such days, with at most one missed day among them
-    "HHHL_MAX_CARDS": 100,   # --hhhl / --hhskip: cards for the first ones; the table always has all
+    "HHHL_MAX_CARDS": 150,   # --hhhl / --hhskip: cards for the first ones; the table always has all
+    "CHARTS_PAGE": 1,        # --hhskip: also a page with only the daily charts of those cards, all open (0 = off)
 }
 # Ticker list for --jumps: my_filters WITHOUT the beta and short-interest limits, which would hide many jumpers (e.g. NVDA, MU)
 JUMP_FILTERS = {k: v for k, v in my_filters.items() if k not in ("Beta", "Float Short")}

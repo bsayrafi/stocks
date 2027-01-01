@@ -11,6 +11,7 @@ Used by run_screener.py (settings JUMPS / JUMP_FILTERS at the top of that file):
                                                       other day among them; files end in _hhskip (can be combined with the others)
 
 Output: reports/big_jumps_<bar date>_<time>.html (+ _lite.html for the phone) and data/big_jumps_<bar date>.xlsx
+--hhskip also writes reports/..._hhskip_charts.html: only the daily charts of the report's cards, all open, one below the other
 
 INFORMATION ONLY, not a buy signal: in the 30 Dec 2026 tests (2005-2026, S&P 500) breakouts, big up days and strong groups
 showed no reliable follow-through on average.
@@ -38,7 +39,8 @@ DEFAULTS = {
     "MAX_CARDS": 80,         # jumpers first, then runners
     "HHHL_MIN": 2,           # --hhhl: at least this many days in a row, from the last close going back
     "HHSKIP_MIN": 3,         # --hhskip: at least this many such days, with at most one missed day among them
-    "HHHL_MAX_CARDS": 100,   # --hhhl / --hhskip can list 100-400 stocks: all are in the table, the first ones get a card
+    "HHHL_MAX_CARDS": 150,   # --hhhl / --hhskip can list 100-400 stocks: all are in the table, the first ones get a card
+    "CHARTS_PAGE": 1,        # --hhskip: also write a page with only the daily charts (of the stocks with a card)
     "NEWS_ROWS": 25,         # latest headline for the first N jumps (Finnhub key needed; 0 = off)
 }
 
@@ -374,9 +376,38 @@ def _hover(v2, rep):
         return ""
 
 
+def _chart_section(v2, rep):
+    """One stock on the charts page: ticker, price and the card's own daily chart, always open. "" = no chart."""
+    chart = v2.render_daily_chart_svg(rep)
+    if not chart:
+        return ""
+    return (f'<section class="card" id="chart-{html.escape(rep["ticker"])}"><div class="card-header"><h2>{html.escape(rep["ticker"])}</h2>'
+            f'<div class="price">${rep["current_price"]:.2f}</div></div>{chart}</section>')
+
+
+def write_charts_html(v2, title, rows, cards, path):
+    """The charts page: the daily charts of all cards in the order of the table, without show / hide links. Returns its path, or None."""
+    name = dict(zip(rows["Ticker"], rows["Name"]))
+    days = dict(zip(rows["Ticker"], rows["HHHLdays"]))
+    out = []
+    for t, x in cards.items():
+        if x[5]:
+            about = " &middot; ".join(s for s in (html.escape(name.get(t) or ""), f"{days[t]} HH+HL days" if t in days else "") if s)
+            out.append(x[5].replace("</h2>", f'</h2><div class="price">{about}</div>', 1))
+    if not out:
+        print("[jumps] no daily charts - charts page not written")
+        return None
+    none = [t for t, x in cards.items() if not x[5]]
+    note = f"{len(out)} daily charts" + (f" (the table lists {len(rows)} stocks; only those with a card have a chart)" if len(rows) > len(out) else "")
+    note += f". No chart: {html.escape(', '.join(none))}" if none else ""
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(v2.build_html_report(title, "\n".join(out)).replace("Multi-Timeframe Buy Signal Screener", note, 1))
+    return path
+
+
 def v2_cards(tickers, root="."):
     """The v2 setup report's own cards (charts, levels, news, catalysts, analysts, fundamentals), as in overnight_gap/live_picker.py.
-    Returns (v2 module, {ticker: (desktop card, phone card, made it, hover box, news or None)})."""
+    Returns (v2 module, {ticker: (desktop card, phone card, made it, hover box, news or None, charts-page section or "")})."""
     from concurrent.futures import ThreadPoolExecutor
     cwd = os.getcwd()
     os.chdir(root)                                    # the v2 code uses repo-relative cache paths
@@ -401,20 +432,20 @@ def v2_cards(tickers, root="."):
             try:
                 rep = v2.run_screen(t, cfg, sp500_members=members, hourly=hourly.get(t), social_table=social, ext_batch=ext)
                 desk = v2.render_ticker_html(rep)
-                tip = _hover(v2, rep)
+                tip, chart = _hover(v2, rep), _chart_section(v2, rep)
             except Exception as e:
                 msg = (f'<section class="card" id="{v2._card_id(t)}"><h2>{html.escape(t)}</h2>'
                        f'<p class="note">No card: {html.escape(f"{type(e).__name__}: {e}")}</p></section>')
-                return msg, msg.replace(v2._card_id(t), f"m-{html.escape(t)}"), False, "", None
+                return msg, msg.replace(v2._card_id(t), f"m-{html.escape(t)}"), False, "", None, ""
             # None = the card did not fetch news (v2 does it for up-trends only)
             news = None if (rep.get("catalysts") or {}).get("news_skipped") else (rep.get("news") or [])
             try:
                 row = v2.report_to_row(rep, "up")
                 full = rep["signal"]["signal"] in ("BUY", "WATCH") and rep["signal"].get("stop") is not None
-                return desk, (v2.render_mobile_card if full else _phone_wait_card)(rep, row), True, tip, news
+                return desk, (v2.render_mobile_card if full else _phone_wait_card)(rep, row), True, tip, news, chart
             except Exception as e:
                 return desk, (f'<section class="card" id="m-{html.escape(t)}"><h2>{html.escape(t)}</h2><p class="note">No phone card '
-                              f'({type(e).__name__}); see the desktop report.</p></section>'), True, tip, news
+                              f'({type(e).__name__}); see the desktop report.</p></section>'), True, tip, news, chart
 
         with ThreadPoolExecutor(max_workers=5) as pool:
             cards = dict(zip(tickers, pool.map(one, tickers)))
@@ -461,6 +492,10 @@ def write_html(jumps, runs, last, scanned, c, now_ny, path, root=".", news=None)
     with open(lite, "w", encoding="utf-8") as f:
         f.write(v2.build_mobile_report(title, _body(jumps, runs, last, scanned, c, now_ny, lambda t: f"m-{t}" if t in cards else None, True, note.replace("Click", "Tap"))
                                        + "\n".join(x[1] for x in cards.values())))
+    if c.get("_skip") and c["CHARTS_PAGE"]:
+        charts = write_charts_html(v2, f"Daily charts: {title}", jumps, cards, path.replace(".html", "_charts.html"))
+        if charts:
+            print(f"[hhskip] {charts}")
     return lite
 
 
