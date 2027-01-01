@@ -98,6 +98,24 @@ def column(heading, kinds, rows, tz):
     return "\n".join(out)
 
 
+def add_index_link(path, repo):
+    """Put the "Index Page" link at the top right of a report made before the reports had it themselves (1 Jan 2027).
+    The file keeps its time, because the page lists and removes reports by it."""
+    with open(path, "rb") as fh:
+        page = fh.read()
+    body = re.search(rb"<body[^>]*>", page)
+    if b'class="index-link"' in page or not body:
+        return False
+    owner, name = repo.split("/")
+    link = (f'<a class="index-link" href="https://{owner}.github.io/{name}/" style="float:right;margin:0 0 8px 16px;padding:5px 12px;'
+            'border:1px solid #3a4560;border-radius:6px;color:#9cdcfe;font-size:13px;text-decoration:none;white-space:nowrap">Index Page</a>')
+    times = os.stat(path)
+    with open(path, "wb") as fh:
+        fh.write(page[:body.end()] + link.encode() + page[body.end():])
+    os.utime(path, ns=(times.st_atime_ns, times.st_mtime_ns))
+    return True
+
+
 def delete(site, names):
     """Remove the named reports from the site folder. Only report names are accepted, so nothing else can be removed."""
     for f in dict.fromkeys(names):
@@ -130,6 +148,9 @@ def build(reports, site, days, tz="Asia/Hebron", now=None, max_mb=800, repo="bsa
     while rows and sum(size[r[1]] for r in rows) > max_mb * 1e6:
         print(f"  over {max_mb} MB: removed {rows[-1][1]}")
         os.remove(os.path.join(site, rows.pop()[1]))
+    added = sum(add_index_link(os.path.join(site, r[1]), repo) for r in rows)
+    if added:
+        print(f"  Index Page link added to {added} older report(s)")
     body = '<div class="cols">' + "\n".join(column(h, kinds, rows, tz) for h, kinds in COLUMNS) + "</div>"
     head = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
     with open(os.path.join(site, "index.html"), "w", encoding="utf-8") as fh:

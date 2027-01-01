@@ -9,7 +9,7 @@ import html
 import json
 import re
 from datetime import date as _date
-from setups_v2.config import _profiled
+from setups_v2.config import CONFIGH, _profiled
 from setups_v2.data import _SESSION_NAMES
 from setups_v2.engine import SETUP_EVIDENCE
 
@@ -1095,6 +1095,12 @@ def render_ticker_html(report: dict) -> str:
     return re.sub(r"<h3>(.*?)</h3>", lambda m: f"<h3>{m.group(1)} - {tk}</h3>", card, flags=re.S)
 
 
+def _index_link() -> str:
+    """Link to the page that lists all published reports (CONFIGH["INDEX_URL"])."""
+    url = CONFIGH.get("INDEX_URL")
+    return f'<a class="index-link" href="{html.escape(url, quote=True)}">Index Page</a>' if url else ""
+
+
 def build_html_report(title: str, ticker_sections_html: str) -> str:
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -1128,6 +1134,8 @@ def build_html_report(title: str, ticker_sections_html: str) -> str:
     font-family: -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
   }}
   h1 {{ font-size: 20px; color: var(--accent); margin: 0 0 4px; }}
+  .index-link {{ float: right; margin: 0 0 8px 16px; padding: 5px 12px; border: 1px solid #3a4560; border-radius: 6px; color: var(--accent); font-size: 13px; text-decoration: none; white-space: nowrap; }}
+  .index-link:hover {{ background: #2d3a52; }}
   .subtitle {{ color: var(--muted); font-size: 13px; margin-bottom: 28px; }}
   .card {{
     background: var(--card); border: 1px solid var(--border); border-radius: 10px;
@@ -1362,7 +1370,7 @@ def build_html_report(title: str, ticker_sections_html: str) -> str:
 </style>
 </head>
 <body id="top">
-<h1>{html.escape(title)}</h1>
+{_index_link()}<h1>{html.escape(title)}</h1>
 <div class="subtitle">Multi-Timeframe Buy Signal Screener</div>
 {ticker_sections_html}
 <a class="fab" href="#top" aria-label="Back to top" title="Back to top">&uarr;</a>

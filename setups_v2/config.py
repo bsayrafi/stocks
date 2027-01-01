@@ -208,6 +208,7 @@ SETUP_DEFAULTS = {
     "TRADEABLE_SETUPS": ("PULLBACK",),   # the only setup with a measurable edge; add "MA_BOUNCE" / "SUPPORT_BOUNCE" / "MA_RECLAIM" / "FRESH_BREAKOUT" to trade them
     "OVERNIGHT_FEED_FALLBACKS": (),    # e.g. ("overnight",): feeds tried in order if OVERNIGHT_FEED is refused (403); see alpaca_check.py
     "REPORT_FILTER_MIN_TICKERS": 20,   # below this many tickers the report keeps EVERY ticker (no 4-check filter)
+    "INDEX_URL": "https://bsayrafi.github.io/stocks/",   # "Index Page" link at the top right of every desktop report ("" = no link)
     "REPORT_SERVER": True,             # "Refresh now" / "Full scan" buttons in the _up report (only shown while report_server.py runs on this Mac)
     "REPORT_SERVER_PORT": 8765,        # must match report_server.py (REPORT_SERVER_PORT environment variable there)
     "TURN_WATCH": True,                # flag tickers with no setup that close at most TURN_WATCH_MAX_ATR under the EMA50 with the

@@ -3,11 +3,12 @@ run-name: "Delete Reports #${{ github.run_number }}"
 
 # Removes reports from the GitHub Pages site. On the page: "Select to delete", tick the reports, "Delete selected"
 # (this copies their names), then Run workflow here and paste them.
+# Type the word  refresh  instead of names to rebuild the page without deleting anything.
 on:
   workflow_dispatch:
     inputs:
       reports:
-        description: 'Report names copied from the page (separated by spaces)'
+        description: 'Report names copied from the page, or: refresh (rebuild the page, delete nothing)'
         type: string
         required: true
 
