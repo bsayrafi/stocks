@@ -23,6 +23,7 @@ import shutil
 import time
 from zoneinfo import ZoneInfo
 
+NY = ZoneInfo("America/New_York")
 # desktop reports only: not the _lite ones, and not the pullbacks _down ones
 JUMPS = re.compile(r"big_jumps_\d{8}_\d{4}(?:_(hhhl|hhskip))?\.html")
 OVERNIGHT = re.compile(r"overnight_(spy|r2000_picks)_\d{8}_\d{4}\.html")
@@ -30,12 +31,12 @@ PULLBACKS = re.compile(r"pullbacks_(Small|Med|Large)_\w+_\d\d_up\.html")
 # the page's columns: (heading, {kind: link text}); <kind>.html always opens the newest report of that kind
 COLUMNS = [
     ("Jumps and HH + HL", {"jumps": "Big jumps", "hhhl": "HH + HL", "hhskip": "HH + HL + skip"}),
-    ("SPY plan", {"spy": "SPY picks"}),
-    ("Russell plan", {"russell": "Russell picks"}),
+    ("SPY plan", {"spy": "SPY Picks"}),
+    ("Russell plan", {"russell": "Russell Picks"}),
     ("Setups", {"pullbacks_small": "Pullbacks Small", "pullbacks_med": "Pullbacks Med", "pullbacks_large": "Pullbacks Large"}),
 ]
 TITLES = {k: t for _, kinds in COLUMNS for k, t in kinds.items()}
-CSS = ("body{font:15px/1.5 system-ui,sans-serif;max-width:80rem;margin:1.5rem auto;padding:0 1rem;background:#0f1115;color:#e6e6e6}"
+CSS = ("body{font:15px/1.5 system-ui,sans-serif;max-width:92rem;margin:1.5rem auto;padding:0 1rem;background:#0f1115;color:#e6e6e6}"
        "h1{font-size:1.5rem;margin:0}a{color:#9cdcfe}small{color:#9aa4b2}"
        ".cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin-top:1rem;align-items:start}"
        "@media(max-width:60rem){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}"
@@ -48,7 +49,7 @@ CSS = ("body{font:15px/1.5 system-ui,sans-serif;max-width:80rem;margin:1.5rem au
        "padding:.25rem .7rem;cursor:pointer;margin-right:.4rem}button:disabled{opacity:.45;cursor:default}#del:enabled{background:#7a2620;border-color:#e74c3c}"
        "#how{background:#171a21;border:1px solid #e74c3c;border-radius:10px;padding:.7rem 1rem;margin-top:.8rem}#how ol{margin:.3rem 0;padding-left:1.3rem}"
        "textarea{width:100%;box-sizing:border-box;background:#0f1115;color:#9aa4b2;border:1px solid #262c39;border-radius:6px;font:12px ui-monospace,monospace}"
-       "ul{list-style:none;margin:0;padding:0}li{margin:.35rem 0}")
+       "ul{list-style:none;margin:0;padding:0}li{margin:.35rem 0}li small{white-space:nowrap;font-size:.75rem}")
 
 
 # "Select to delete": tick reports (or a whole day), copy their names, open the workflow on GitHub
@@ -93,7 +94,7 @@ def column(heading, kinds, rows, tz):
         if when.date() != day:
             out.append(("</ul>" if day else "") + f'<h3><label><input type="checkbox" aria-label="whole day">{when:%a %d %b %Y}</label></h3><ul>')
             day = when.date()
-        out.append(f'<li><input type="checkbox" value="{html.escape(f)}" aria-label="select">{when:%H:%M} <a href="{html.escape(f)}">{kinds[kind]}</a></li>')
+        out.append(f'<li><input type="checkbox" value="{html.escape(f)}" aria-label="select">{when:%H:%M} <a href="{html.escape(f)}">{kinds[kind]}</a> <small>[{dt.datetime.fromtimestamp(made, NY):%H:%M} NY]</small></li>')
     out.append("</ul></section>" if day else "<p><small>No reports yet.</small></p></section>")
     return "\n".join(out)
 
@@ -155,7 +156,7 @@ def build(reports, site, days, tz="Asia/Hebron", now=None, max_mb=800, repo="bsa
     head = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
     with open(os.path.join(site, "index.html"), "w", encoding="utf-8") as fh:
         fh.write(f"{head}<title>Stock reports</title><style>{CSS}</style><h1>Stock reports</h1>"
-                 f"<p><small>The last {days} days, newest first. Times are Palestine time.</small></p>"
+                 f"<p><small>The last {days} days, newest first. Times on the left are Palestine time.</small></p>"
                  '<button id="sel" type="button">Select to delete</button><button id="del" type="button" disabled>Delete selected (0)</button>'
                  '<div id="how" hidden><b id="copied"></b><ol>'
                  f'<li>Open <a href="https://github.com/{repo}/actions/workflows/delete_reports.yml" target="_blank" rel="noopener">Delete Reports on GitHub</a></li>'
