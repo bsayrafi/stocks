@@ -500,7 +500,7 @@ def render_price_chart_svg(report: dict) -> str:
             <i class="sw lvl-stop"></i>Stop <i class="sw lvl-target"></i>Target
             <i class="sw session-sw"></i>Open/close{lrc_legend}</span>
         </div>
-        <svg class="price-chart" viewBox="0 0 {W} {H}"
+        <svg class="price-chart" viewBox="0 0 {W} {H}" data-y="{lo:.6f},{hi:.6f},{pad_t},{price_h},{pad_l},{right_x}"
              role="img" aria-label="{html.escape(report['ticker'])} {n_days}-day price chart">
           {''.join(parts)}
         </svg>
@@ -684,7 +684,7 @@ def render_daily_chart_svg(report: dict) -> str:
             <i class="sw lvl-stop"></i>Stop{f' <i class="sw premkt-sw"></i>Current price ({_SESSION_NAMES[cur["session"]]})' if cur else ""}
             <span class="hhhl-mark up">&#9650;</span>HH+HL <span class="hhhl-mark down">&#9660;</span>LH+LL</span>
         </div>
-        <svg class="price-chart" viewBox="0 0 {W} {H}"
+        <svg class="price-chart" viewBox="0 0 {W} {H}" data-y="{lo:.6f},{hi:.6f},{pad_t},{price_h},{pad_l},{right_x}"
              role="img" aria-label="{html.escape(report['ticker'])} daily chart">
           {''.join(parts)}
         </svg>
@@ -1153,6 +1153,10 @@ def build_html_report(title: str, ticker_sections_html: str) -> str:
   #tk-tip .pos {{ color: var(--pass); font-weight: 700; }}
   #tk-tip .neg {{ color: var(--fail); font-weight: 700; }}
   #tk-tip .badge {{ margin-left: 4px; }}
+  .yprice {{ pointer-events: none; }}
+  .yprice line {{ stroke: #e6e6e6; stroke-width: 1; stroke-dasharray: 4 3; opacity: 0.75; }}
+  .yprice rect {{ fill: #e6e6e6; }}
+  .yprice text {{ fill: #0d1017; font-size: 12px; font-weight: 700; }}
   #tk-tip .sep {{ border-top: 1px solid #2c3550; margin: 6px 0; }}
   #tk-tip .days {{ border-collapse: collapse; white-space: nowrap; margin-top: 4px; width: auto; }}
   #tk-tip .days th, #tk-tip .days td {{ padding: 2px 0 2px 14px; text-align: right; border: 0; background: none; font-size: 12px; }}
@@ -1365,6 +1369,7 @@ def build_html_report(title: str, ticker_sections_html: str) -> str:
 <script>(function(){{var f=document.querySelector('.fab');if(!f)return;
 function u(){{f.style.display=(window.scrollY>500)?'flex':'none'}}u();
 addEventListener('scroll',u,{{passive:true}})}})();</script>
+{_CHART_SCRIPT}
 </body>
 </html>
 """
@@ -1494,6 +1499,27 @@ _TIP_SCRIPT = (
     "document.addEventListener('mousemove',function(e){if(tip.style.display==='block')place(e);});"
     "document.addEventListener('mouseout',function(e){var a=e.target.closest&&e.target.closest('[data-tip]');"
     "if(a)tip.style.display='none';});})();</script>")
+
+
+# Mouse over a chart: a dashed line at the mouse and its price on the right axis. data-y on the <svg> = lowest price, highest
+# price, top and height of the price panel, left and right edge (all in the chart's own units).
+_CHART_SCRIPT = (
+    "<script>(function(){if(window.__yPrice)return;window.__yPrice=1;var NS='http://www.w3.org/2000/svg',cur=null;"
+    "function el(n,a){var x=document.createElementNS(NS,n);for(var k in a)x.setAttribute(k,a[k]);return x;}"
+    "function hide(){if(cur){cur.style.display='none';cur=null;}}"
+    "document.addEventListener('mousemove',function(e){"
+    "var s=e.target.closest&&e.target.closest('svg.price-chart[data-y]');if(!s)return hide();"
+    "var m=s.getScreenCTM();if(!m)return hide();"
+    "var p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()),d=s.getAttribute('data-y').split(',').map(Number);"
+    "if(p.y<d[2]||p.y>d[2]+d[3]||p.x<d[4]||p.x>d[5])return hide();"
+    "var g=s.querySelector('g.yprice');"
+    "if(!g){g=el('g',{'class':'yprice'});g.appendChild(el('line',{x1:d[4],x2:d[5]}));"
+    "g.appendChild(el('rect',{x:d[5]+1,width:52,height:18,rx:3}));g.appendChild(el('text',{x:d[5]+27,'text-anchor':'middle'}));s.appendChild(g);}"
+    "if(cur&&cur!==g)hide();cur=g;g.style.display='';"
+    "var v=d[1]-(p.y-d[2])/d[3]*(d[1]-d[0]),c=g.childNodes;"
+    "c[0].setAttribute('y1',p.y);c[0].setAttribute('y2',p.y);c[1].setAttribute('y',p.y-9);c[2].setAttribute('y',p.y+4);"
+    "c[2].textContent=v.toFixed(Math.abs(v)<1?4:2);});"
+    "document.addEventListener('mouseleave',hide);})();</script>")
 
 
 def _card_id(ticker) -> str:
